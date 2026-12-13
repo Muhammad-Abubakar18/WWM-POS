@@ -60,8 +60,9 @@ public sealed class BarcodePrintDialog : Form
     {
         Text = "Generate & Print Barcode / QR Labels";
         StartPosition = FormStartPosition.CenterParent;
-        Size = new Size(1080, 700);
-        MinimumSize = new Size(960, 620);
+        var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 760);
+        Size = new Size(Math.Min(1220, workArea.Width - 40), Math.Min(760, workArea.Height - 40));
+        MinimumSize = new Size(880, 560);
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;
@@ -196,8 +197,8 @@ public sealed class BarcodePrintDialog : Form
             RowCount = 1,
             Padding = new Padding(16)
         };
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 63F));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 37F));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 67F));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
 
         var leftPanel = new TableLayoutPanel
         {
@@ -210,7 +211,7 @@ public sealed class BarcodePrintDialog : Form
         leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         leftPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        // Options GroupBox using TableLayoutPanel + FlowLayoutPanels (zero overlap at any DPI)
+        // Options GroupBox using compact TableLayoutPanel (zero horizontal overflow at any DPI)
         var grpOptions = new GroupBox
         {
             Text = "Label Format & Printer",
@@ -219,57 +220,62 @@ public sealed class BarcodePrintDialog : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ForeColor = AppTheme.TextPrimary,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(12, 10, 12, 12),
-            Margin = new Padding(0, 0, 0, 8)
+            Padding = new Padding(10, 8, 10, 10),
+            Margin = new Padding(0, 0, 0, 6)
         };
 
         var optionsTable = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 3
+            RowCount = 4
         };
+        optionsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
+        // Row 0: Code Type + Store/Price toggles
         var row1Flow = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = true,
-            Margin = new Padding(0, 0, 0, 8)
+            Margin = new Padding(0, 0, 0, 4)
         };
 
-        _rdoBarcode = new RadioButton { Text = "Barcode (Code 128)", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 3, 18, 3), UseMnemonic = false };
-        _rdoQr = new RadioButton { Text = "QR Code", AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 3, 24, 3), UseMnemonic = false };
+        _rdoBarcode = new RadioButton { Text = "Barcode (Code 128)", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 12, 2), UseMnemonic = false };
+        _rdoQr = new RadioButton { Text = "QR Code", AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 16, 2), UseMnemonic = false };
         _rdoBarcode.CheckedChanged += (_, __) => RefreshPreview();
         _rdoQr.CheckedChanged += (_, __) => RefreshPreview();
 
-        _chkShowStoreName = new CheckBox { Text = "Show Store Name", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 3, 16, 3), UseMnemonic = false };
-        _chkShowPrice = new CheckBox { Text = "Show Price", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 3, 0, 3), UseMnemonic = false };
+        _chkShowStoreName = new CheckBox { Text = "Store Name", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 12, 2), UseMnemonic = false };
+        _chkShowPrice = new CheckBox { Text = "Price", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 0, 2), UseMnemonic = false };
         _chkShowStoreName.CheckedChanged += (_, __) => RefreshPreview();
         _chkShowPrice.CheckedChanged += (_, __) => RefreshPreview();
 
         row1Flow.Controls.AddRange(new Control[] { _rdoBarcode, _rdoQr, _chkShowStoreName, _chkShowPrice });
 
-        var row2Flow = new FlowLayoutPanel
+        // Row 1: Printer selector on its own clean row
+        var row2Table = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0)
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 4)
         };
-
-        row2Flow.Controls.Add(new Label { Text = "Printer:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 6, 0) });
+        row2Table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row2Table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        row2Table.Controls.Add(new Label { Text = "Printer:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 8, 0) }, 0, 0);
         _cmbPrinter = new ComboBox
         {
-            Width = 220,
+            Dock = DockStyle.Fill,
             DropDownStyle = ComboBoxStyle.DropDownList,
             BackColor = AppTheme.BackgroundDark,
             ForeColor = AppTheme.TextPrimary,
-            Margin = new Padding(0, 2, 16, 2)
+            Margin = new Padding(0, 2, 0, 2)
         };
         try
         {
@@ -277,103 +283,114 @@ public sealed class BarcodePrintDialog : Form
                 _cmbPrinter.Items.Add(p);
         }
         catch { }
+        row2Table.Controls.Add(_cmbPrinter, 1, 0);
 
-        row2Flow.Controls.Add(_cmbPrinter);
-        row2Flow.Controls.Add(new Label { Text = "Width (mm):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
-        _numWidthMm = new NumericUpDown { Width = 62, Minimum = 20, Maximum = 150, Value = 50, Margin = new Padding(0, 2, 12, 2) };
-        row2Flow.Controls.Add(_numWidthMm);
-        row2Flow.Controls.Add(new Label { Text = "Height (mm):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
-        _numHeightMm = new NumericUpDown { Width = 62, Minimum = 15, Maximum = 120, Value = 25, Margin = new Padding(0, 2, 0, 2) };
-        row2Flow.Controls.Add(_numHeightMm);
+        // Row 2: Sticker dimensions (W x H mm)
+        var row3Flow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        row3Flow.Controls.Add(new Label { Text = "Width (mm):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
+        _numWidthMm = new NumericUpDown { Width = 58, Minimum = 20, Maximum = 150, Value = 50, Margin = new Padding(0, 2, 12, 2) };
+        row3Flow.Controls.Add(_numWidthMm);
+        row3Flow.Controls.Add(new Label { Text = "Height (mm):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
+        _numHeightMm = new NumericUpDown { Width = 58, Minimum = 15, Maximum = 120, Value = 25, Margin = new Padding(0, 2, 0, 2) };
+        row3Flow.Controls.Add(_numHeightMm);
 
         _numWidthMm.ValueChanged += (_, __) => RefreshPreview();
         _numHeightMm.ValueChanged += (_, __) => RefreshPreview();
 
-        var row3Flow = new FlowLayoutPanel
+        // Row 3: Font sizes & QR/Bar Size %
+        var row4Flow = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = true,
-            Margin = new Padding(0, 8, 0, 0)
+            Margin = new Padding(0)
         };
 
-        row3Flow.Controls.Add(new Label { Text = "Name Font (pt):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
+        row4Flow.Controls.Add(new Label { Text = "Name (pt):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
         _numProductFontSize = new NumericUpDown
         {
-            Width = 60,
+            Width = 54,
             DecimalPlaces = 1,
             Increment = 0.5M,
             Minimum = 4.5M,
             Maximum = 16.0M,
             Value = 7.0M,
-            Margin = new Padding(0, 2, 14, 2)
+            Margin = new Padding(0, 2, 10, 2)
         };
-        row3Flow.Controls.Add(_numProductFontSize);
+        row4Flow.Controls.Add(_numProductFontSize);
 
-        row3Flow.Controls.Add(new Label { Text = "Price Font (pt):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
+        row4Flow.Controls.Add(new Label { Text = "Price (pt):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
         _numPriceFontSize = new NumericUpDown
         {
-            Width = 60,
+            Width = 54,
             DecimalPlaces = 1,
             Increment = 0.5M,
             Minimum = 4.5M,
             Maximum = 16.0M,
             Value = 7.5M,
-            Margin = new Padding(0, 2, 14, 2)
+            Margin = new Padding(0, 2, 10, 2)
         };
-        row3Flow.Controls.Add(_numPriceFontSize);
+        row4Flow.Controls.Add(_numPriceFontSize);
 
-        row3Flow.Controls.Add(new Label { Text = "QR/Bar Size (%):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
+        row4Flow.Controls.Add(new Label { Text = "QR/Bar %:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
         _numCodeSizePercent = new NumericUpDown
         {
-            Width = 60,
+            Width = 54,
             Increment = 5,
             Minimum = 40,
             Maximum = 100,
             Value = 100,
-            Margin = new Padding(0, 2, 12, 2)
+            Margin = new Padding(0, 2, 10, 2)
         };
-        row3Flow.Controls.Add(_numCodeSizePercent);
+        row4Flow.Controls.Add(_numCodeSizePercent);
 
         var btnSavePrefs = MakeToolbarButton("💾 Save Sizes", false);
-        btnSavePrefs.Margin = new Padding(4, 0, 0, 0);
+        btnSavePrefs.Margin = new Padding(0, 0, 0, 0);
         btnSavePrefs.Click += async (_, __) =>
         {
             await _barcodeService.SaveLabelSettingsAsync(BuildRequest().Settings);
             UIHelper.ShowSuccess("Label size & font preferences saved.");
         };
-        row3Flow.Controls.Add(btnSavePrefs);
+        row4Flow.Controls.Add(btnSavePrefs);
 
         _numProductFontSize.ValueChanged += (_, __) => RefreshPreview();
         _numPriceFontSize.ValueChanged += (_, __) => RefreshPreview();
         _numCodeSizePercent.ValueChanged += (_, __) => RefreshPreview();
 
         optionsTable.Controls.Add(row1Flow, 0, 0);
-        optionsTable.Controls.Add(row2Flow, 0, 1);
+        optionsTable.Controls.Add(row2Table, 0, 1);
         optionsTable.Controls.Add(row3Flow, 0, 2);
+        optionsTable.Controls.Add(row4Flow, 0, 3);
         grpOptions.Controls.Add(optionsTable);
 
-        // Toolbar (AutoSize buttons, zero clipping)
+        // Toolbar (compact labels so all 4 buttons fit cleanly side-by-side)
         var toolbar = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = true,
-            Margin = new Padding(0, 0, 0, 8)
+            Margin = new Padding(0, 0, 0, 6)
         };
 
         var btnSelectAll = MakeToolbarButton("Select All", false);
         btnSelectAll.Click += (_, __) => SetAllSelected(true);
 
-        var btnMatchStock = MakeToolbarButton("Match Stock Qty", false);
+        var btnMatchStock = MakeToolbarButton("Match Stock", false);
         btnMatchStock.Click += (_, __) => MatchStockQuantities();
 
-        var btnQtyOne = MakeToolbarButton("All Qty = 1", false);
+        var btnQtyOne = MakeToolbarButton("Qty = 1", false);
         btnQtyOne.Click += (_, __) => SetAllQuantities(1);
 
-        _btnAutoGenerate = MakeToolbarButton("✨ Auto-Gen Missing Codes", true);
+        _btnAutoGenerate = MakeToolbarButton("✨ Auto-Gen Codes", true);
         _btnAutoGenerate.Click += async (_, __) => await AutoGenerateMissingCodesAsync();
 
         toolbar.Controls.AddRange(new Control[] { btnSelectAll, btnMatchStock, btnQtyOne, _btnAutoGenerate });
@@ -402,12 +419,12 @@ public sealed class BarcodePrintDialog : Form
         _gridItems.DefaultCellStyle.ForeColor = AppTheme.TextPrimary;
         _gridItems.DefaultCellStyle.Font = new Font("Segoe UI", 9.5f);
 
-        _gridItems.Columns.Add(new DataGridViewCheckBoxColumn { Name = "ColSelect", HeaderText = "Print", FillWeight = 9, MinimumWidth = 45 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColItem", HeaderText = "Product / Variant", ReadOnly = true, FillWeight = 32, MinimumWidth = 130 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColCode", HeaderText = "Barcode / SKU", FillWeight = 27, MinimumWidth = 120 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColPrice", HeaderText = "Price", ReadOnly = true, FillWeight = 14, MinimumWidth = 75 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColStock", HeaderText = "Stock", ReadOnly = true, FillWeight = 9, MinimumWidth = 50 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColQty", HeaderText = "Qty", FillWeight = 9, MinimumWidth = 50 });
+        _gridItems.Columns.Add(new DataGridViewCheckBoxColumn { Name = "ColSelect", HeaderText = "Print", FillWeight = 9, MinimumWidth = 38 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColItem", HeaderText = "Product / Variant", ReadOnly = true, FillWeight = 32, MinimumWidth = 100 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColCode", HeaderText = "Barcode / SKU", FillWeight = 27, MinimumWidth = 95 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColPrice", HeaderText = "Price", ReadOnly = true, FillWeight = 14, MinimumWidth = 60 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColStock", HeaderText = "Stock", ReadOnly = true, FillWeight = 9, MinimumWidth = 42 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColQty", HeaderText = "Qty", FillWeight = 9, MinimumWidth = 42 });
 
         _gridItems.CurrentCellDirtyStateChanged += (_, __) =>
         {
