@@ -33,7 +33,7 @@ public sealed class MeasurementListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Measurement Categories & Units";
+        Text = "Walk & Wear Mall — Measurement Categories & Units";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1100, 720);
         MinimumSize = new Size(950, 600);

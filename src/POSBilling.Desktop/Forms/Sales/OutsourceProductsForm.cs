@@ -52,7 +52,7 @@ public sealed class OutsourceProductsForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Outsource Bills & Products";
+        Text = "Walk & Wear Mall — Outsource Bills & Products";
         Dock = DockStyle.Fill;
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;

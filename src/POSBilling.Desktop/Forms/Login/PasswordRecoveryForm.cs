@@ -51,7 +51,7 @@ public class PasswordRecoveryForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Password Recovery";
+        Text = "Walk & Wear Mall — Password Recovery";
         Size = new Size(580, 690);
         MinimumSize = new Size(580, 690);
         StartPosition = FormStartPosition.CenterParent;

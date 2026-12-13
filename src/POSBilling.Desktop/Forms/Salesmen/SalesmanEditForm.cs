@@ -35,7 +35,7 @@ public sealed class SalesmanEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _salesmanId.HasValue ? "HS fitness & sports — Edit Salesman" : "HS fitness & sports — Add Salesman";
+        Text = _salesmanId.HasValue ? "Walk & Wear Mall — Edit Salesman" : "Walk & Wear Mall — Add Salesman";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

@@ -34,7 +34,7 @@ public sealed class CategoryListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Category Management";
+        Text = "Walk & Wear Mall — Category Management";
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;

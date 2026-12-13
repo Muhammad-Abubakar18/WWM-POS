@@ -46,7 +46,7 @@ public sealed class ExpenseAdjustmentDialog : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Expense Adjustment from Sales";
+        Text = "Walk & Wear Mall — Expense Adjustment from Sales";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

@@ -37,7 +37,7 @@ public sealed class ExpenseListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Total Operational Expenses";
+        Text = "Walk & Wear Mall — Total Operational Expenses";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1180, 740);
         MinimumSize = new Size(1024, 640);

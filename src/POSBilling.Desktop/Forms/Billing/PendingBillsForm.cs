@@ -34,7 +34,7 @@ public class PendingBillsForm : Form
 
     private void InitializeUI()
     {
-        Text = "HS fitness & sports — Pending Bills Management";
+        Text = "Walk & Wear Mall — Pending Bills Management";
         BackColor = AppTheme.BackgroundDark;
         Font = AppTheme.FontBody;
         Size = new Size(1100, 720);
@@ -452,7 +452,7 @@ public class PendingBillsForm : Form
                 var receiptConfig = POSBilling.Business.DTOs.ReceiptCustomizationDto.FromDictionary(settings);
                 var printer = new ReceiptPrinter(
                     sale,
-                    settings.GetValueOrDefault("BusinessName", "HS fitness & sports") ?? "HS fitness & sports",
+                    settings.GetValueOrDefault("BusinessName", "Walk & Wear Mall") ?? "Walk & Wear Mall",
                     settings.GetValueOrDefault("BusinessPhone", "") ?? "",
                     settings.GetValueOrDefault("BusinessAddress", "") ?? "",
                     receiptConfig.HeaderNote,

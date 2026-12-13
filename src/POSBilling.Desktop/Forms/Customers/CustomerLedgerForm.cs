@@ -58,7 +58,7 @@ public sealed class CustomerLedgerForm : Form
 
     private void InitializeUI()
     {
-        Text = "HS fitness & sports — Customer Ledger & Statement of Account";
+        Text = "Walk & Wear Mall — Customer Ledger & Statement of Account";
         Size = new Size(1180, 760);
         MinimumSize = new Size(1000, 620);
         StartPosition = FormStartPosition.CenterParent;
@@ -620,7 +620,7 @@ public sealed class CustomerLedgerForm : Form
 
             using var dlg = new Form
             {
-                Text = "HS fitness & sports — All Outstanding Credit Receivables",
+                Text = "Walk & Wear Mall — All Outstanding Credit Receivables",
                 Size = new Size(880, 540),
                 StartPosition = FormStartPosition.CenterParent,
                 BackColor = AppTheme.BackgroundDark,

@@ -80,7 +80,7 @@ public partial class BillingForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Billing Terminal";
+        Text = "Walk & Wear Mall — Billing Terminal";
         BackColor = AppTheme.BackgroundDark;
         Font = AppTheme.FontBody;
 
@@ -1712,7 +1712,7 @@ public partial class BillingForm : Form
                 {
                     var printer = new POSBilling.Desktop.Helpers.ReceiptPrinter(
                         sale,
-                        settings.GetValueOrDefault("BusinessName", "HS fitness & sports") ?? "HS fitness & sports",
+                        settings.GetValueOrDefault("BusinessName", "Walk & Wear Mall") ?? "Walk & Wear Mall",
                         settings.GetValueOrDefault("BusinessPhone", "") ?? "",
                         settings.GetValueOrDefault("BusinessAddress", "") ?? "",
                         receiptConfig.HeaderNote,

@@ -53,7 +53,7 @@ public sealed class VendorLedgerForm : Form
 
     private void InitializeUI()
     {
-        Text = "HS fitness & sports — Vendor Ledger & Accounts Payable Statement";
+        Text = "Walk & Wear Mall — Vendor Ledger & Accounts Payable Statement";
         Size = new Size(1180, 760);
         MinimumSize = new Size(1000, 620);
         StartPosition = FormStartPosition.CenterParent;

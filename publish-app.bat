@@ -37,8 +37,8 @@ if %ERRORLEVEL% NEQ 0 (
 echo.
 echo [3/3] Bundling Supplementary Assets, Database, and Scripts...
 mkdir "%OUTPUT_DIR%\logo" 2>nul
-if exist "%~dp0assets\logo\HS-logo.ico" copy /Y "%~dp0assets\logo\HS-logo.ico" "%OUTPUT_DIR%\logo\HS-logo.ico" >nul
-if exist "%~dp0assets\logo\HS-logo.png" copy /Y "%~dp0assets\logo\HS-logo.png" "%OUTPUT_DIR%\logo\HS-logo.png" >nul
+if exist "%~dp0assets\logo\WWM-logo.ico" copy /Y "%~dp0assets\logo\WWM-logo.ico" "%OUTPUT_DIR%\logo\WWM-logo.ico" >nul
+if exist "%~dp0assets\logo\WWM-logo.png" copy /Y "%~dp0assets\logo\WWM-logo.png" "%OUTPUT_DIR%\logo\WWM-logo.png" >nul
 if exist "%~dp0database\POSBilling.db" (
     mkdir "%OUTPUT_DIR%\database" 2>nul
     copy /Y "%~dp0database\POSBilling.db" "%OUTPUT_DIR%\database\POSBilling.db" >nul

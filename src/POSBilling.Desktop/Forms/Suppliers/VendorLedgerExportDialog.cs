@@ -29,7 +29,7 @@ public sealed class VendorLedgerExportDialog : Form
 
     private void InitializeUI()
     {
-        Text = "HS fitness & sports — Export Vendor Ledger";
+        Text = "Walk & Wear Mall — Export Vendor Ledger";
         Size = new Size(460, 290);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -111,7 +111,7 @@ public sealed class VendorLedgerExportDialog : Form
 
             var settingsList = await settingService.GetAllAsync();
             var settings = settingsList.ToDictionary(s => s.Key, s => s.Value);
-            string bName = settings.GetValueOrDefault("BusinessName") ?? "HS Sport & Fitness";
+            string bName = settings.GetValueOrDefault("BusinessName") ?? "Walk & Wear Mall";
             string bPhone = settings.GetValueOrDefault("BusinessPhone") ?? "";
             string bAddr = settings.GetValueOrDefault("BusinessAddress") ?? "";
             string genBy = SessionManager.CurrentFullName ?? SessionManager.CurrentUsername ?? "Admin";

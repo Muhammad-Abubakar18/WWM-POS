@@ -65,7 +65,7 @@ public sealed class SuppliesMainForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Import & Export Supply Consignments";
+        Text = "Walk & Wear Mall — Import & Export Supply Consignments";
         Size = new Size(1350, 850);
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;

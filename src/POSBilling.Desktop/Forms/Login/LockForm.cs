@@ -35,7 +35,7 @@ public sealed class LockForm : Form
 
     private void BuildUI()
     {
-        Text            = "HS fitness & sports — Locked";
+        Text            = "Walk & Wear Mall — Locked";
         Size            = new Size(480, 560);
         StartPosition   = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;          // Borderless for lock screen

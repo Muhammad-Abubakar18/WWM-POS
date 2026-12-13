@@ -44,7 +44,7 @@ public sealed class ProductListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Product Catalog Management";
+        Text = "Walk & Wear Mall — Product Catalog Management";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1260, 760);
         MinimumSize = new Size(1080, 660);

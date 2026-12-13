@@ -32,7 +32,7 @@ public sealed class SupplierHistoryForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Supplier Clearance History";
+        Text = "Walk & Wear Mall — Supplier Clearance History";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1180, 720);
         MinimumSize = new Size(1024, 640);

@@ -36,7 +36,7 @@ public sealed class SalesmanListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Salesmen Management";
+        Text = "Walk & Wear Mall — Salesmen Management";
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;

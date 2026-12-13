@@ -33,7 +33,7 @@ public sealed class CategoryEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _categoryId.HasValue ? "HS fitness & sports — Edit Category" : "HS fitness & sports — Add Category";
+        Text = _categoryId.HasValue ? "Walk & Wear Mall — Edit Category" : "Walk & Wear Mall — Add Category";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

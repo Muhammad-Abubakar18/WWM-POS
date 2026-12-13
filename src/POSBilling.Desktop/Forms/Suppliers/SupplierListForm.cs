@@ -36,7 +36,7 @@ public sealed class SupplierListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Supplier & Procurement Management";
+        Text = "Walk & Wear Mall — Supplier & Procurement Management";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1220, 740);
         MinimumSize = new Size(1024, 640);

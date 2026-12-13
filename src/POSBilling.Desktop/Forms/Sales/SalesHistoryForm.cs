@@ -50,7 +50,7 @@ public sealed class SalesHistoryForm : Form
     {
         _isUpdatingDates = true;
 
-        Text = "HS fitness & sports — Sales History";
+        Text = "Walk & Wear Mall — Sales History";
         Dock = DockStyle.Fill;
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
@@ -782,7 +782,7 @@ public sealed class SalesHistoryForm : Form
             {
                 var printer = new Helpers.ReceiptPrinter(
                     sale,
-                    settings.GetValueOrDefault("BusinessName", "HS fitness & sports") ?? "HS fitness & sports",
+                    settings.GetValueOrDefault("BusinessName", "Walk & Wear Mall") ?? "Walk & Wear Mall",
                     settings.GetValueOrDefault("BusinessPhone", "") ?? "",
                     settings.GetValueOrDefault("BusinessAddress", "") ?? "",
                     receiptConfig.HeaderNote,

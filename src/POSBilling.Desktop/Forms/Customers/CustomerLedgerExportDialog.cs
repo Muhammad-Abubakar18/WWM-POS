@@ -323,7 +323,7 @@ public sealed class CustomerLedgerExportDialog : Form
             var settingsList = await _settingService.GetAllAsync();
             var settings = System.Linq.Enumerable.ToDictionary(settingsList, s => s.Key, s => s.Value);
 
-            string bName = settings.GetValueOrDefault("BusinessName") ?? "HS Sport & Fitness";
+            string bName = settings.GetValueOrDefault("BusinessName") ?? "Walk & Wear Mall";
             string bPhone = settings.GetValueOrDefault("BusinessPhone") ?? "";
             string bAddr = settings.GetValueOrDefault("BusinessAddress") ?? "";
 
@@ -438,7 +438,7 @@ public sealed class CustomerLedgerExportDialog : Form
             var settingsList = await _settingService.GetAllAsync();
             var settings = System.Linq.Enumerable.ToDictionary(settingsList, s => s.Key, s => s.Value);
 
-            string bName = settings.GetValueOrDefault("BusinessName") ?? "HS Sport & Fitness";
+            string bName = settings.GetValueOrDefault("BusinessName") ?? "Walk & Wear Mall";
             string bPhone = settings.GetValueOrDefault("BusinessPhone") ?? "";
 
             // Build receipt printer summary

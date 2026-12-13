@@ -42,7 +42,7 @@ public sealed class PendingBillsHistoryForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Pending Bills History";
+        Text = "Walk & Wear Mall — Pending Bills History";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1200, 740);
         MinimumSize = new Size(1050, 640);

@@ -36,7 +36,7 @@ public sealed class InventoryForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Inventory & Stock Management";
+        Text = "Walk & Wear Mall — Inventory & Stock Management";
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;

@@ -34,7 +34,7 @@ public sealed class MeasurementEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _unitId.HasValue ? "HS fitness & sports — Edit Measurement Unit" : "HS fitness & sports — Add Measurement Unit";
+        Text = _unitId.HasValue ? "Walk & Wear Mall — Edit Measurement Unit" : "Walk & Wear Mall — Add Measurement Unit";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

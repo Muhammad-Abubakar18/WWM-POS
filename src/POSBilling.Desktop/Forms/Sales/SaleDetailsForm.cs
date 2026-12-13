@@ -931,7 +931,7 @@ public sealed class SaleDetailsForm : Form
             {
                 var printer = new Helpers.ReceiptPrinter(
                     _sale,
-                    settings.GetValueOrDefault("BusinessName", "HS fitness & sports") ?? "HS fitness & sports",
+                    settings.GetValueOrDefault("BusinessName", "Walk & Wear Mall") ?? "Walk & Wear Mall",
                     settings.GetValueOrDefault("BusinessPhone", "") ?? "",
                     settings.GetValueOrDefault("BusinessAddress", "") ?? "",
                     receiptConfig.HeaderNote,

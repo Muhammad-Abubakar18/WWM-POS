@@ -33,7 +33,7 @@ public sealed class BrandListForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Brand Catalog Management";
+        Text = "Walk & Wear Mall — Brand Catalog Management";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1100, 720);
         MinimumSize = new Size(950, 600);

@@ -86,7 +86,7 @@ public partial class MainForm : Form
 
     private void BuildUI()
     {
-        Text = "HS fitness & sports";
+        Text = "Walk & Wear Mall";
         Size = new Size(1280, 760);
         MinimumSize = new Size(1100, 650);
         StartPosition = FormStartPosition.CenterScreen;
@@ -116,10 +116,10 @@ public partial class MainForm : Form
         _topBar.Paint += TopBar_Paint;
 
         // App logo/name
-        var logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "HS-logo.png");
+        var logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "WWM-logo.png");
         if (!File.Exists(logoPath))
         {
-            logoPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "HS-logo.png"));
+            logoPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "WWM-logo.png"));
         }
 
         if (File.Exists(logoPath))
@@ -137,11 +137,12 @@ public partial class MainForm : Form
 
         var lblApp = new Label
         {
-            Text = "HS fitness & sports",
+            Text = "Walk & Wear Mall",
             Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
             ForeColor = AppTheme.SecondaryBackground,
             BackColor = Color.Transparent,
             AutoSize = true,
+            UseMnemonic = false,
             Location = new Point(60, 15)
         };
 

@@ -277,7 +277,7 @@ public static class DbSeeder
         if (!await context.Settings.AnyAsync())
         {
             context.Settings.AddRange(
-                new Setting { Key = "BusinessName", Value = "HS Sport & Fitness", Description = "Business name" },
+                new Setting { Key = "BusinessName", Value = "Walk & Wear Mall", Description = "Business name" },
                 new Setting { Key = "BusinessPhone", Value = "", Description = "Contact phone" },
                 new Setting { Key = "BusinessAddress", Value = "", Description = "Business address" },
                 new Setting { Key = "Currency", Value = "PKR", Description = "Currency symbol" },
@@ -288,11 +288,11 @@ public static class DbSeeder
         }
         else
         {
-            // Migrate legacy default business names to HS Sport & Fitness
+            // Migrate legacy default business names to Walk & Wear Mall
             try
             {
                 await context.Database.ExecuteSqlRawAsync(
-                    "UPDATE Settings SET Value = 'HS Sport & Fitness' WHERE Key = 'BusinessName' AND (Value LIKE '%Zahid Shah%' OR Value = 'POS-Billing Store' OR Value = '');");
+                    "UPDATE Settings SET Value = 'Walk & Wear Mall' WHERE Key = 'BusinessName' AND (Value LIKE '%Zahid Shah%' OR Value = 'POS-Billing Store' OR Value = 'Walk & Wear Mall' OR Value = 'Walk & Wear Mall' OR Value = '');");
             }
             catch { }
         }

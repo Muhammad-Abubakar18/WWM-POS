@@ -73,10 +73,10 @@ public sealed class LoginForm : Form
 
     private void LoadLogoImage()
     {
-        var logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "HS-logo.png");
+        var logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "WWM-logo.png");
         if (!File.Exists(logoPath))
         {
-            logoPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "HS-logo.png"));
+            logoPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "WWM-logo.png"));
         }
         if (File.Exists(logoPath))
         {
@@ -88,7 +88,7 @@ public sealed class LoginForm : Form
 
     private void BuildUI()
     {
-        Text = "HS fitness & sports — Login";
+        Text = "Walk & Wear Mall — Login";
         Size = new Size(1080, 680);
         MinimumSize = new Size(940, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -111,7 +111,7 @@ public sealed class LoginForm : Form
         // Bottom-center copyright footer
         _lblCopyright = new Label
         {
-            Text = "© 2026 HS fitness & sports. All Rights Reserved.",
+            Text = "© 2026 Walk & Wear Mall. All Rights Reserved.",
             Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
             ForeColor = AppTheme.TextMutedOnNavy,
             BackColor = Color.Transparent,
@@ -150,7 +150,7 @@ public sealed class LoginForm : Form
 
         var lblBrand = new Label
         {
-            Text = "HS fitness & sports",
+            Text = "Walk & Wear Mall",
             Font = new Font("Segoe UI", 15f, FontStyle.Bold),
             ForeColor = BeigeSecondary,
             BackColor = Color.Transparent,

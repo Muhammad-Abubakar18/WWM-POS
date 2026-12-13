@@ -13,7 +13,7 @@ public partial class UserListForm : Form
 
     private void InitializeComponent()
     {
-        this.Text = "HS fitness & sports — User Management";
+        this.Text = "Walk & Wear Mall — User Management";
         this.Size = new Size(1000, 650);
         this.StartPosition = FormStartPosition.CenterScreen;
 

@@ -37,8 +37,8 @@ public sealed class InventoryHistoryForm : Form
     private void InitializeComponent()
     {
         Text = string.IsNullOrWhiteSpace(_productName)
-            ? "HS fitness & sports — Stock Movement History"
-            : $"HS fitness & sports — Movement History: {_productName}";
+            ? "Walk & Wear Mall — Stock Movement History"
+            : $"Walk & Wear Mall — Movement History: {_productName}";
         Size = new Size(920, 560);
         MinimumSize = new Size(800, 450);
         StartPosition = FormStartPosition.CenterParent;

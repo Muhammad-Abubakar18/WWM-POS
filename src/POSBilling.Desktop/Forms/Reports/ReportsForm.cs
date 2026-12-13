@@ -124,7 +124,7 @@ public sealed class ReportsForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Analytics & Reports";
+        Text = "Walk & Wear Mall — Analytics & Reports";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1200, 800);
         MinimumSize = new Size(1000, 700);

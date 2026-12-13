@@ -224,13 +224,13 @@ public sealed class CustomerWhatsAppDialog : Form
         switch (index)
         {
             case 0:
-                _txtMessage.Text = $"Dear {_customerName},\n\nThank you for shopping at HS fitness & sports! We appreciate your business and look forward to serving you again soon.\n\nBest regards,\nHS fitness & sports";
+                _txtMessage.Text = $"Dear {_customerName},\n\nThank you for shopping at Walk & Wear Mall! We appreciate your business and look forward to serving you again soon.\n\nBest regards,\nWalk & Wear Mall";
                 break;
             case 1:
-                _txtMessage.Text = $"Hello {_customerName}!\n\nWe have exciting new sportswear, shoes, and gym accessories in stock at HS fitness & sports. Visit our store or reply to this message to check available items!\n\nBest regards,\nHS fitness & sports";
+                _txtMessage.Text = $"Hello {_customerName}!\n\nWe have exciting new sportswear, shoes, and gym accessories in stock at Walk & Wear Mall. Visit our store or reply to this message to check available items!\n\nBest regards,\nWalk & Wear Mall";
                 break;
             case 2:
-                _txtMessage.Text = $"Dear {_customerName},\n\nThis is a friendly reminder regarding your pending balance at HS fitness & sports. Kindly visit our store to settle your invoice at your earliest convenience.\n\nThank you!";
+                _txtMessage.Text = $"Dear {_customerName},\n\nThis is a friendly reminder regarding your pending balance at Walk & Wear Mall. Kindly visit our store to settle your invoice at your earliest convenience.\n\nThank you!";
                 break;
             case 3:
                 _txtMessage.Text = $"Dear {_customerName},\n\n";

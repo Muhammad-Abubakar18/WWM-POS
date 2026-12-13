@@ -27,7 +27,7 @@ internal static class Program
         Application.ThreadException += (s, e) =>
         {
             Log.Error(e.Exception, "Unhandled UI Thread Exception");
-            MessageBox.Show($"Application Error: {e.Exception.Message}\n\nStack Trace:\n{e.Exception.StackTrace}", "HS fitness & sports — Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"Application Error: {e.Exception.Message}\n\nStack Trace:\n{e.Exception.StackTrace}", "Walk & Wear Mall — Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         };
 
         // Load persisted session preferences (Remember Me) and saved theme mode
@@ -107,7 +107,7 @@ internal static class Program
         catch (Exception ex)
         {
             Log.Fatal(ex, "Application failed to start.");
-            MessageBox.Show($"Startup error: {ex.Message}", "HS fitness & sports — Error",
+            MessageBox.Show($"Startup error: {ex.Message}", "Walk & Wear Mall — Error",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally

@@ -57,7 +57,7 @@ public class ReportPdfService : IReportPdfService
 
         data.BusinessInfo = new BusinessReportInfoDto
         {
-            BusinessName = settings.GetValueOrDefault("BusinessName", "HS Sport & Fitness") ?? "HS Sport & Fitness",
+            BusinessName = settings.GetValueOrDefault("BusinessName", "Walk & Wear Mall") ?? "Walk & Wear Mall",
             BusinessPhone = settings.GetValueOrDefault("BusinessPhone", "") ?? "",
             BusinessAddress = settings.GetValueOrDefault("BusinessAddress", "") ?? "",
             Currency = settings.GetValueOrDefault("Currency", "PKR") ?? "PKR",
@@ -614,7 +614,7 @@ public class ReportPdfService : IReportPdfService
                         fCol.Item().LineHorizontal(1).LineColor("#E2E8F0");
                         fCol.Item().PaddingTop(4).Row(row =>
                         {
-                            row.RelativeItem().Text("CONFIDENTIAL • System Generated Executive Business Report • HS Sport & Fitness")
+                            row.RelativeItem().Text("CONFIDENTIAL • System Generated Executive Business Report • Walk & Wear Mall")
                                 .FontSize(7.5f).FontColor("#94A3B8");
 
                             row.RelativeItem().AlignRight().Text(text =>
@@ -658,7 +658,7 @@ public class ReportPdfService : IReportPdfService
                     {
                         row.RelativeItem(3).Column(col =>
                         {
-                            col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "HS SPORT & FITNESS" : businessName.ToUpper())
+                            col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "Walk & Wear Mall" : businessName.ToUpper())
                                 .FontSize(16).Bold().FontColor("#0F172A");
 
                             var bInfo = new List<string>();
@@ -872,7 +872,7 @@ public class ReportPdfService : IReportPdfService
                     {
                         row.RelativeItem(3).Column(col =>
                         {
-                            col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "HS SPORT & FITNESS" : businessName.ToUpper())
+                            col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "Walk & Wear Mall" : businessName.ToUpper())
                                 .FontSize(15).Bold().FontColor("#0F172A");
 
                             var bInfo = new List<string>();
@@ -993,7 +993,7 @@ public class ReportPdfService : IReportPdfService
                     fCol.Item().LineHorizontal(0.5f).LineColor("#CBD5E1");
                     fCol.Item().PaddingTop(4).Row(row =>
                     {
-                        row.RelativeItem().Text("CONFIDENTIAL • System Generated Statement • HS Sport & Fitness")
+                        row.RelativeItem().Text("CONFIDENTIAL • System Generated Statement • Walk & Wear Mall")
                             .FontSize(7.5f).FontColor("#94A3B8");
 
                         row.RelativeItem().AlignRight().Text(text =>
@@ -1052,7 +1052,7 @@ public class ReportPdfService : IReportPdfService
                     {
                         row.RelativeItem(3).Column(col =>
                         {
-                            col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "HS SPORT & FITNESS" : businessName.ToUpper())
+                            col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "Walk & Wear Mall" : businessName.ToUpper())
                                 .FontSize(15).Bold().FontColor("#0F172A");
 
                             var bInfo = new List<string>();
@@ -1196,7 +1196,7 @@ public class ReportPdfService : IReportPdfService
 
                 page.Footer().Row(row =>
                 {
-                    row.RelativeItem().Text("CONFIDENTIAL • System Generated Vendor Statement • HS Sport & Fitness")
+                    row.RelativeItem().Text("CONFIDENTIAL • System Generated Vendor Statement • Walk & Wear Mall")
                         .FontSize(7.5f).FontColor("#94A3B8");
                     row.ConstantItem(80).AlignRight().Text(x =>
                     {

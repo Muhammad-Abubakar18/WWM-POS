@@ -16,7 +16,7 @@ public class SplashScreenForm : Form
     private float _t = 0f;
     private int _targetProgress = 0;
     private float _currentProgress = 0f;
-    private string _statusText = "Starting HS fitness & sports...";
+    private string _statusText = "Starting Walk & Wear Mall...";
     private readonly Image? _logoImage;
     private readonly PictureBox _picLogo;
     private readonly Label _lblTagline;
@@ -28,7 +28,7 @@ public class SplashScreenForm : Form
 
     public SplashScreenForm()
     {
-        Text = "HS fitness & sports";
+        Text = "Walk & Wear Mall";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(680, 440);
@@ -52,7 +52,7 @@ public class SplashScreenForm : Form
 
         _lblTagline = new Label
         {
-            Text = "HS FITNESS & SPORTS   •   ENTERPRISE POINT OF SALE",
+            Text = "Walk & Wear Mall   •   ENTERPRISE POINT OF SALE",
             Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
             ForeColor = Color.FromArgb(120, 110, 95),
             TextAlign = ContentAlignment.MiddleCenter,
@@ -103,7 +103,7 @@ public class SplashScreenForm : Form
 
         _lblCopyright = new Label
         {
-            Text = "Version 2.0.0   •   HS fitness & sports   •   All rights reserved.",
+            Text = "Version 2.0.0   •   Walk & Wear Mall   •   All rights reserved.",
             Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
             ForeColor = Color.FromArgb(145, 135, 120),
             TextAlign = ContentAlignment.MiddleCenter,
@@ -307,7 +307,7 @@ public class SplashScreenForm : Form
     {
         try
         {
-            string[] candidates = { "HS-logo.png", "HS.jpeg", "withoutBG.png", "looper.png" };
+            string[] candidates = { "WWM-logo.png", "HS.jpeg", "withoutBG.png", "looper.png" };
             foreach (var name in candidates)
             {
                 string[] possibleDirs = new[]

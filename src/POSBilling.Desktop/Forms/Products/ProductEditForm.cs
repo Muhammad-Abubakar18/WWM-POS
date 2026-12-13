@@ -81,7 +81,7 @@ public sealed class ProductEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _productId.HasValue ? "HS fitness & sports — Edit Product & Variants" : "HS fitness & sports — Add Product & Variants";
+        Text = _productId.HasValue ? "Walk & Wear Mall — Edit Product & Variants" : "Walk & Wear Mall — Add Product & Variants";
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(1000, 920);
         MinimumSize = new Size(920, 750);

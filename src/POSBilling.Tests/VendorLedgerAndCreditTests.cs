@@ -147,9 +147,9 @@ public class VendorLedgerAndCreditTests
 
             var pdfService = new ReportPdfService(context);
             byte[] detailedPdf = await pdfService.GenerateVendorDetailedLedgerPdfBytesAsync(
-                ledger, "HS Sport & Fitness", "0300-0000000", "Rawalpindi", "Admin");
+                ledger, "Walk & Wear Mall", "0300-0000000", "Rawalpindi", "Admin");
             byte[] summaryPdf = await pdfService.GenerateVendorSummaryLedgerPdfBytesAsync(
-                ledger, "HS Sport & Fitness", "0300-0000000", "Rawalpindi", "Admin");
+                ledger, "Walk & Wear Mall", "0300-0000000", "Rawalpindi", "Admin");
 
             Assert.NotEmpty(detailedPdf);
             Assert.NotEmpty(summaryPdf);

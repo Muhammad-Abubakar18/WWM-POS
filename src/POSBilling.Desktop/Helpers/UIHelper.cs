@@ -38,10 +38,10 @@ public static class UIHelper
 
             try
             {
-                var icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "HS-logo.ico");
+                var icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "WWM-logo.ico");
                 if (!File.Exists(icoPath))
                 {
-                    icoPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "HS-logo.ico"));
+                    icoPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "WWM-logo.ico"));
                 }
                 if (File.Exists(icoPath))
                 {

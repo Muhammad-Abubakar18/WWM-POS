@@ -2,7 +2,7 @@ namespace POSBilling.Common.Constants;
 
 public static class AppConstants
 {
-    public const string AppName = "HS fitness & sports";
+    public const string AppName = "Walk & Wear Mall";
     public const string AppVersion = "2.0.0";
     public const string DatabaseFileName = "POSBilling.db";
     public const string DefaultCurrency = "PKR";

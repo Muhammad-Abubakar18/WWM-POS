@@ -5,7 +5,7 @@ namespace POSBilling.Business.DTOs;
 
 public record ReceiptDto
 {
-    public string RestaurantName { get; init; } = "HS fitness & sports";
+    public string RestaurantName { get; init; } = "Walk & Wear Mall";
     public string RestaurantAddress { get; init; } = "123 Main Street";
     public string RestaurantPhone { get; init; } = "555-0199";
     public string? TaxNumber { get; init; }

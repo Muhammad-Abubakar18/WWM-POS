@@ -19,7 +19,7 @@ public sealed class SupplyReceiptPrinter
 
     public SupplyReceiptPrinter(
         SupplyShipmentDto shipment,
-        string businessName = "HS fitness & sports",
+        string businessName = "Walk & Wear Mall",
         string businessPhone = "",
         string businessAddress = "",
         string currency = "Rs.")

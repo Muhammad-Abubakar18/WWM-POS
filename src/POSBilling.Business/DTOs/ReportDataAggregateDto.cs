@@ -16,7 +16,7 @@ public class ReportExportOptions
 
 public class BusinessReportInfoDto
 {
-    public string BusinessName { get; set; } = "HS Sport & Fitness";
+    public string BusinessName { get; set; } = "Walk & Wear Mall";
     public string BusinessPhone { get; set; } = string.Empty;
     public string BusinessAddress { get; set; } = string.Empty;
     public string Currency { get; set; } = "PKR";

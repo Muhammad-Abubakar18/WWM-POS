@@ -63,7 +63,7 @@ public sealed class UserEditForm : Form
     {
         _userService = userService;
 
-        Text = "HS fitness & sports — Operator Account & Permissions";
+        Text = "Walk & Wear Mall — Operator Account & Permissions";
         Size = new Size(650, 780);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;

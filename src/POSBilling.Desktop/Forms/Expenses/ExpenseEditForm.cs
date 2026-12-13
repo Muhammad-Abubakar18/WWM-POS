@@ -36,7 +36,7 @@ public sealed class ExpenseEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _expenseId.HasValue ? "HS fitness & sports — Edit Expense" : "HS fitness & sports — Add Expense";
+        Text = _expenseId.HasValue ? "Walk & Wear Mall — Edit Expense" : "Walk & Wear Mall — Add Expense";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

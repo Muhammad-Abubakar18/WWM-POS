@@ -111,7 +111,7 @@ public sealed class ExchangeForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Return & Product Exchange Terminal";
+        Text = "Walk & Wear Mall — Return & Product Exchange Terminal";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1220, 930);
         MinimumSize = new Size(1050, 780);

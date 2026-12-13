@@ -32,7 +32,7 @@ public sealed class UsersForm : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — System User Management";
+        Text = "Walk & Wear Mall — System User Management";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1180, 720);
         MinimumSize = new Size(1024, 640);

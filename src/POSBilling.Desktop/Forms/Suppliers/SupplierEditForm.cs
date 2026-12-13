@@ -38,7 +38,7 @@ public sealed class SupplierEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _existingSupplier == null ? "HS fitness & sports — Add Supplier" : "HS fitness & sports — Edit Supplier";
+        Text = _existingSupplier == null ? "Walk & Wear Mall — Add Supplier" : "Walk & Wear Mall — Edit Supplier";
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(680, 780);
         MinimumSize = new Size(640, 720);

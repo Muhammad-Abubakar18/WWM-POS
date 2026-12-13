@@ -34,7 +34,7 @@ public sealed class BrandEditForm : Form
 
     private void InitializeComponent()
     {
-        Text = _brandId.HasValue ? "HS fitness & sports — Edit Brand" : "HS fitness & sports — Add Brand";
+        Text = _brandId.HasValue ? "Walk & Wear Mall — Edit Brand" : "Walk & Wear Mall — Add Brand";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

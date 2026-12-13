@@ -1,11 +1,11 @@
 ; ══════════════════════════════════════════════════════════════════════════════
-;   Inno Setup Script — HS fitness & sports POS System
+;   Inno Setup Script — Walk & Wear Mall POS System
 ;   Version: 2.0.0
 ; ══════════════════════════════════════════════════════════════════════════════
 
-#define MyAppName "HS fitness & sports"
+#define MyAppName "Walk & Wear Mall"
 #define MyAppVersion "2.0.0"
-#define MyAppPublisher "HS fitness & sports"
+#define MyAppPublisher "Walk & Wear Mall"
 #define MyAppURL "https://hsfitnesssports.com"
 #define MyAppExeName "POSBilling.Desktop.exe"
 #define MyAppAssocName MyAppName + " File"
@@ -26,9 +26,9 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=no
 ChangesAssociations=yes
-OutputBaseFilename=HS-Fitness-Sports-Setup
-SetupIconFile=..\assets\logo\HS-logo.ico
-UninstallDisplayIcon={app}\logo\HS-logo.ico
+OutputBaseFilename=Walk-Wear-Mall-Setup
+SetupIconFile=..\assets\logo\WWM-logo.ico
+UninstallDisplayIcon={app}\logo\WWM-logo.ico
 UninstallDisplayName={#MyAppName}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -73,8 +73,8 @@ Source: "..\publish\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; ── Branding & Logo Assets ───────────────────────────────────────────────────
-Source: "..\assets\logo\HS-logo.ico"; DestDir: "{app}\logo"; Flags: ignoreversion
-Source: "..\assets\logo\HS-logo.png"; DestDir: "{app}\logo"; Flags: ignoreversion
+Source: "..\assets\logo\WWM-logo.ico"; DestDir: "{app}\logo"; Flags: ignoreversion
+Source: "..\assets\logo\WWM-logo.png"; DestDir: "{app}\logo"; Flags: ignoreversion
 
 ; ── AI OCR Scanner Setup Utility ─────────────────────────────────────────────
 Source: "..\install-ocr-scanner.bat"; DestDir: "{app}"; Flags: ignoreversion
@@ -93,16 +93,16 @@ Source: "Support\Support_Information.txt"; DestDir: "{app}\Support"; Flags: igno
 
 [Icons]
 ; Main application shortcuts
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\logo\HS-logo.ico"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\logo\WWM-logo.ico"
 Name: "{group}\Documentation\User Manual"; Filename: "{app}\Documentation\User_Manual.txt"
 Name: "{group}\Documentation\Admin Manual"; Filename: "{app}\Documentation\Admin_Manual.txt"
 Name: "{group}\Documentation\Backup & Restore Guide"; Filename: "{app}\Documentation\Backup_Restore_Guide.txt"
 Name: "{group}\Documentation\Troubleshooting Guide"; Filename: "{app}\Documentation\Troubleshooting.txt"
 Name: "{group}\Initial Credentials & Logins"; Filename: "{app}\Credentials\Initial_Admin_Credentials.txt"
 Name: "{group}\Support & Contact Details"; Filename: "{app}\Support\Support_Information.txt"
-Name: "{group}\Setup Offline AI Bill Scanner"; Filename: "{app}\install-ocr-scanner.bat"; IconFilename: "{app}\logo\HS-logo.ico"
+Name: "{group}\Setup Offline AI Bill Scanner"; Filename: "{app}\install-ocr-scanner.bat"; IconFilename: "{app}\logo\WWM-logo.ico"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; IconFilename: "{app}\logo\HS-logo.ico"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; IconFilename: "{app}\logo\WWM-logo.ico"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

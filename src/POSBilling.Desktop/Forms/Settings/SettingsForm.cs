@@ -114,7 +114,7 @@ public partial class SettingsForm : Form
 
     private void InitializeComponent()
     {
-        this.Text = "HS fitness & sports — System & Hardware Settings";
+        this.Text = "Walk & Wear Mall — System & Hardware Settings";
         this.BackColor = AppTheme.BackgroundDark;
         this.Font = AppTheme.FontBody;
         this.Size = new Size(1180, 780);
@@ -1769,7 +1769,7 @@ public partial class SettingsForm : Form
 
             void Populate()
             {
-                _txtBusinessName.Text = settings.GetValueOrDefault("BusinessName", "HS fitness & sports");
+                _txtBusinessName.Text = settings.GetValueOrDefault("BusinessName", "Walk & Wear Mall");
                 _txtBusinessPhone.Text = settings.GetValueOrDefault("BusinessPhone", "");
                 _txtBusinessAddress.Text = settings.GetValueOrDefault("BusinessAddress", "");
                 _txtCurrency.Text = settings.GetValueOrDefault("Currency", "PKR");

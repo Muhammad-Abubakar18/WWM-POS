@@ -38,7 +38,7 @@ public sealed class SupplierPaymentDialog : Form
 
     private void InitializeComponent()
     {
-        Text = "HS fitness & sports — Clear / Pay Supplier Balance";
+        Text = "Walk & Wear Mall — Clear / Pay Supplier Balance";
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(540, 480);
         FormBorderStyle = FormBorderStyle.FixedDialog;

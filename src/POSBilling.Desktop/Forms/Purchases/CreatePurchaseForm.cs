@@ -13,7 +13,7 @@ public partial class CreatePurchaseForm : Form
 
     private void InitializeComponent()
     {
-        this.Text = "HS fitness & sports — Create Purchase";
+        this.Text = "Walk & Wear Mall — Create Purchase";
         this.Size = new Size(1000, 650);
         this.StartPosition = FormStartPosition.CenterScreen;
 
