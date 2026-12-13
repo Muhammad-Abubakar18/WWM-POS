@@ -117,6 +117,7 @@ public sealed class LoginForm : Form
             BackColor = Color.Transparent,
             AutoSize = false,
             Height = 28,
+            UseMnemonic = false,
             Dock = DockStyle.Bottom,
             TextAlign = ContentAlignment.MiddleCenter,
             Padding = new Padding(0, 0, 0, 8)
@@ -141,8 +142,8 @@ public sealed class LoginForm : Form
     {
         var picLogo = new PictureBox
         {
-            Size = new Size(42, 42),
-            Location = new Point(16, 20),
+            Size = new Size(92, 92),
+            Location = new Point(16, 16),
             BackColor = Color.Transparent,
             SizeMode = PictureBoxSizeMode.Zoom,
             Image = _logoImage
@@ -151,11 +152,12 @@ public sealed class LoginForm : Form
         var lblBrand = new Label
         {
             Text = "Walk & Wear Mall",
-            Font = new Font("Segoe UI", 15f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 17f, FontStyle.Bold),
             ForeColor = BeigeSecondary,
             BackColor = Color.Transparent,
             AutoSize = true,
-            Location = new Point(68, 27)
+            UseMnemonic = false,
+            Location = new Point(120, 46)
         };
 
         _stagePanel.Controls.Add(picLogo);
