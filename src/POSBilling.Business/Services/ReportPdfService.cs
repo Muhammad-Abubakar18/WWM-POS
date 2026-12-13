@@ -1276,7 +1276,10 @@ public class ReportPdfService : IReportPdfService
         {
             var candidates = new[]
             {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "WWM-logo-bgR.png"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "logo", "WWM-logo-bgR.png"),
                 Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "WWM-logo.png"),
+                Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "WWM-logo-bgR.png")),
                 Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "WWM-logo.png"))
             };
             foreach (var path in candidates)
@@ -1294,9 +1297,9 @@ public class ReportPdfService : IReportPdfService
     {
         if (logoBytes == null || logoBytes.Length == 0) return;
 
-        row.ConstantItem(54).PaddingRight(10).AlignMiddle().Element(box =>
+        row.ConstantItem(56).PaddingRight(10).AlignMiddle().Element(box =>
         {
-            box.Width(44).Height(44).Background("#1F2A44").Padding(4).AlignMiddle().AlignCenter().Image(logoBytes).FitArea();
+            box.Width(48).Height(48).AlignMiddle().AlignCenter().Image(logoBytes).FitArea();
         });
     }
 
