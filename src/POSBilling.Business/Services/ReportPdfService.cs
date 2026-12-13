@@ -1297,10 +1297,7 @@ public class ReportPdfService : IReportPdfService
     {
         if (logoBytes == null || logoBytes.Length == 0) return;
 
-        row.ConstantItem(56).PaddingRight(10).AlignMiddle().Element(box =>
-        {
-            box.Width(48).Height(48).AlignMiddle().AlignCenter().Image(logoBytes).FitArea();
-        });
+        row.ConstantItem(92).Height(78).PaddingRight(10).AlignMiddle().Image(logoBytes).FitArea();
     }
 
     private static IContainer StyleTableTotalCell(IContainer container)
