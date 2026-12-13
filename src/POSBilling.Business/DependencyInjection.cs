@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IBillOcrEngine, LocalBillOcrEngine>();
         services.AddScoped<IBillMatchingService, BillMatchingService>();
         services.AddScoped<IDatabaseRepairService, DatabaseRepairService>();
+        services.AddScoped<IBarcodeGeneratorService, BarcodeGeneratorService>();
         return services;
     }
 }

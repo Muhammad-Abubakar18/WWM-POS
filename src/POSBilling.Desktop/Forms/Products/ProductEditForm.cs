@@ -65,6 +65,7 @@ public sealed class ProductEditForm : Form
 
     // Action buttons
     private Button _btnSave = null!;
+    private Button _btnPrintLabels = null!;
     private Button _btnCancel = null!;
 
     public ProductEditForm(IServiceProvider serviceProvider, int? productId = null)
@@ -171,7 +172,20 @@ public sealed class ProductEditForm : Form
         AppTheme.StyleSecondaryButton(_btnCancel);
         _btnCancel.Click += (_, __) => DialogResult = DialogResult.Cancel;
 
+        _btnPrintLabels = new Button
+        {
+            Text = "🏷 Generate & Print QR/Barcode",
+            Width = 235,
+            Height = 40,
+            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 10, 0)
+        };
+        AppTheme.StyleSecondaryButton(_btnPrintLabels);
+        _btnPrintLabels.Click += (_, __) => OpenBarcodePrintDialog();
+
         footerButtons.Controls.Add(_btnSave);
+        footerButtons.Controls.Add(_btnPrintLabels);
         footerButtons.Controls.Add(_btnCancel);
         pnlFooter.Controls.Add(footerButtons);
 
@@ -1409,6 +1423,88 @@ public sealed class ProductEditForm : Form
         catch (Exception ex)
         {
             UIHelper.ShowError($"Save failed: {ex.Message}\n\nInner: {ex.InnerException?.Message}");
+        }
+    }
+
+    private void OpenBarcodePrintDialog()
+    {
+        var productName = _txtName.Text.Trim();
+        if (string.IsNullOrWhiteSpace(productName))
+        {
+            UIHelper.ShowWarning("Please enter a Product Name before generating labels.");
+            _txtName.Focus();
+            return;
+        }
+
+        decimal.TryParse(_txtSellingPrice.Text, out var basePrice);
+        int.TryParse(_txtCurrentStock.Text, out var baseStock);
+
+        var labelItems = new List<LabelPrintItemDto>();
+        var rowMap = new Dictionary<LabelPrintItemDto, DataGridViewRow>();
+
+        if (_gridVariants.Rows.Count > 0)
+        {
+            foreach (DataGridViewRow row in _gridVariants.Rows)
+            {
+                if (row.IsNewRow) continue;
+
+                var color = row.Cells["ColColor"].Value?.ToString()?.Trim();
+                var size = row.Cells["ColSize"].Value?.ToString()?.Trim();
+                var sku = row.Cells["ColSku"].Value?.ToString()?.Trim() ?? string.Empty;
+                decimal.TryParse(row.Cells["ColPrice"].Value?.ToString(), out var varPrice);
+                int.TryParse(row.Cells["ColStock"].Value?.ToString(), out var varStock);
+
+                var parts = new[] { color, size }.Where(x => !string.IsNullOrWhiteSpace(x));
+                string variantLabel = string.Join(" / ", parts);
+
+                var item = new LabelPrintItemDto
+                {
+                    ProductName = productName,
+                    VariantLabel = string.IsNullOrWhiteSpace(variantLabel) ? null : variantLabel,
+                    Code = sku,
+                    SellingPrice = varPrice > 0 ? varPrice : basePrice,
+                    CurrentStock = varStock,
+                    PrintQuantity = varStock > 0 ? varStock : 1,
+                    IsSelected = true
+                };
+                labelItems.Add(item);
+                rowMap[item] = row;
+            }
+        }
+        else
+        {
+            labelItems.Add(new LabelPrintItemDto
+            {
+                ProductName = productName,
+                VariantLabel = null,
+                Code = _txtBarcode.Text.Trim(),
+                SellingPrice = basePrice,
+                CurrentStock = baseStock,
+                PrintQuantity = baseStock > 0 ? baseStock : 1,
+                IsSelected = true
+            });
+        }
+
+        var barcodeService = _serviceProvider.GetRequiredService<IBarcodeGeneratorService>();
+        var settingService = _serviceProvider.GetRequiredService<ISettingService>();
+
+        using var dlg = new BarcodePrintDialog(barcodeService, settingService, labelItems);
+        dlg.ShowDialog(this);
+
+        // Sync any newly generated or edited barcodes/SKUs back to the form so Save persists them
+        if (_gridVariants.Rows.Count > 0)
+        {
+            foreach (var kvp in rowMap)
+            {
+                if (!string.IsNullOrWhiteSpace(kvp.Key.Code))
+                {
+                    kvp.Value.Cells["ColSku"].Value = kvp.Key.Code;
+                }
+            }
+        }
+        else if (labelItems.Count > 0 && !string.IsNullOrWhiteSpace(labelItems[0].Code))
+        {
+            _txtBarcode.Text = labelItems[0].Code;
         }
     }
 

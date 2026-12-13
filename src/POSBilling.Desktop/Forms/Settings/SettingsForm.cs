@@ -85,6 +85,12 @@ public partial class SettingsForm : Form
     private ComboBox _cmbCashierPrinter = null!;
     private ComboBox _cmbKitchenPrinter = null!;
     private ComboBox _cmbReceiptCopies = null!;
+    private ComboBox _cmbLabelPrinter = null!;
+    private NumericUpDown _numLabelWidthMm = null!;
+    private NumericUpDown _numLabelHeightMm = null!;
+    private ComboBox _cmbLabelCodeType = null!;
+    private CheckBox _chkLabelShowStore = null!;
+    private CheckBox _chkLabelShowPrice = null!;
 
     // Security Controls
     private ComboBox _cmbQ1 = null!;
@@ -730,8 +736,8 @@ public partial class SettingsForm : Form
         var tabPrinter = new TabPage("Printer Settings");
         tabPrinter.BackColor = AppTheme.BackgroundPanel;
 
-        var layoutPrinter = new TableLayoutPanel { Dock = DockStyle.Top, Padding = new Padding(20), ColumnCount = 2, RowCount = 4, AutoSize = true, Height = 190 };
-        layoutPrinter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+        var layoutPrinter = new TableLayoutPanel { Dock = DockStyle.Top, Padding = new Padding(20), ColumnCount = 2, RowCount = 8, AutoSize = true, Height = 340 };
+        layoutPrinter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
         layoutPrinter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         _cmbPrintMode = new ComboBox { Width = 400, Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList };
@@ -750,6 +756,7 @@ public partial class SettingsForm : Form
 
         _cmbCashierPrinter = new ComboBox { Width = 400, Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList };
         _cmbKitchenPrinter = new ComboBox { Width = 400, Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList };
+        _cmbLabelPrinter = new ComboBox { Width = 400, Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList };
 
         try
         {
@@ -757,6 +764,7 @@ public partial class SettingsForm : Form
             {
                 _cmbCashierPrinter.Items.Add(printer);
                 _cmbKitchenPrinter.Items.Add(printer);
+                _cmbLabelPrinter.Items.Add(printer);
             }
         }
         catch { /* Ignore if printer spooler fails */ }
@@ -778,6 +786,34 @@ public partial class SettingsForm : Form
         layoutPrinter.Controls.Add(_cmbKitchenPrinter, 1, 2);
         layoutPrinter.Controls.Add(new Label { Text = "Receipt Copies", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 3);
         layoutPrinter.Controls.Add(_cmbReceiptCopies, 1, 3);
+
+        // Label / Barcode Printer Controls
+        layoutPrinter.Controls.Add(new Label { Text = "Barcode / Label Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 4);
+        layoutPrinter.Controls.Add(_cmbLabelPrinter, 1, 4);
+
+        var pnlLabelDim = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 4, 0, 4) };
+        _numLabelWidthMm = new NumericUpDown { Width = 75, Minimum = 20, Maximum = 150, Value = 50, Font = new Font("Segoe UI", 10.5f) };
+        _numLabelHeightMm = new NumericUpDown { Width = 75, Minimum = 15, Maximum = 120, Value = 25, Font = new Font("Segoe UI", 10.5f) };
+        pnlLabelDim.Controls.Add(new Label { Text = "Width (mm):", ForeColor = AppTheme.TextSecondary, AutoSize = true, Margin = new Padding(0, 6, 4, 0) });
+        pnlLabelDim.Controls.Add(_numLabelWidthMm);
+        pnlLabelDim.Controls.Add(new Label { Text = "Height (mm):", ForeColor = AppTheme.TextSecondary, AutoSize = true, Margin = new Padding(12, 6, 4, 0) });
+        pnlLabelDim.Controls.Add(_numLabelHeightMm);
+        layoutPrinter.Controls.Add(new Label { Text = "Sticker Size (mm)", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 5);
+        layoutPrinter.Controls.Add(pnlLabelDim, 1, 5);
+
+        _cmbLabelCodeType = new ComboBox { Width = 240, Font = new Font("Segoe UI", 10.5f), DropDownStyle = ComboBoxStyle.DropDownList };
+        _cmbLabelCodeType.Items.AddRange(new object[] { "Barcode (Code 128)", "QR Code" });
+        _cmbLabelCodeType.SelectedIndex = 0;
+        layoutPrinter.Controls.Add(new Label { Text = "Default Label Type", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 6);
+        layoutPrinter.Controls.Add(_cmbLabelCodeType, 1, 6);
+
+        var pnlLabelFlags = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 4, 0, 4) };
+        _chkLabelShowStore = new CheckBox { Text = "Show Store Name", Checked = true, AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 16, 0) };
+        _chkLabelShowPrice = new CheckBox { Text = "Show Selling Price", Checked = true, AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 0, 0) };
+        pnlLabelFlags.Controls.Add(_chkLabelShowStore);
+        pnlLabelFlags.Controls.Add(_chkLabelShowPrice);
+        layoutPrinter.Controls.Add(new Label { Text = "Sticker Details", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 7);
+        layoutPrinter.Controls.Add(pnlLabelFlags, 1, 7);
 
         var pnlGuide = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 0, 20, 20) };
         var txtGuide = new TextBox
@@ -1777,6 +1813,21 @@ public partial class SettingsForm : Form
                 if (!string.IsNullOrEmpty(kPrinter) && _cmbKitchenPrinter.Items.Contains(kPrinter))
                     _cmbKitchenPrinter.SelectedItem = kPrinter;
 
+                var labelPrinter = settings.GetValueOrDefault("LabelPrinterName", "");
+                if (!string.IsNullOrEmpty(labelPrinter) && _cmbLabelPrinter.Items.Contains(labelPrinter))
+                    _cmbLabelPrinter.SelectedItem = labelPrinter;
+
+                if (int.TryParse(settings.GetValueOrDefault("LabelWidthMm", "50"), out int lw))
+                    _numLabelWidthMm.Value = Math.Clamp(lw, 20, 150);
+                if (int.TryParse(settings.GetValueOrDefault("LabelHeightMm", "25"), out int lh))
+                    _numLabelHeightMm.Value = Math.Clamp(lh, 15, 120);
+
+                var labelCodeType = settings.GetValueOrDefault("LabelDefaultCodeType", "Barcode128");
+                _cmbLabelCodeType.SelectedIndex = string.Equals(labelCodeType, "QrCode", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+
+                _chkLabelShowStore.Checked = !bool.TryParse(settings.GetValueOrDefault("LabelShowStoreName", "true"), out bool lss) || lss;
+                _chkLabelShowPrice.Checked = !bool.TryParse(settings.GetValueOrDefault("LabelShowPrice", "true"), out bool lsp) || lsp;
+
                 if (int.TryParse(settings.GetValueOrDefault("ReceiptCopies", "1"), out int copiesVal) && copiesVal >= 1 && copiesVal <= 3)
                 {
                     _cmbReceiptCopies.SelectedIndex = copiesVal - 1;
@@ -1972,6 +2023,14 @@ public partial class SettingsForm : Form
                 await _settingService.SetValueAsync("CashierPrinter", _cmbCashierPrinter.SelectedItem.ToString()!);
             if (_cmbKitchenPrinter.SelectedItem != null)
                 await _settingService.SetValueAsync("KitchenPrinter", _cmbKitchenPrinter.SelectedItem.ToString()!);
+
+            if (_cmbLabelPrinter.SelectedItem != null)
+                await _settingService.SetValueAsync("LabelPrinterName", _cmbLabelPrinter.SelectedItem.ToString()!);
+            await _settingService.SetValueAsync("LabelWidthMm", ((int)_numLabelWidthMm.Value).ToString());
+            await _settingService.SetValueAsync("LabelHeightMm", ((int)_numLabelHeightMm.Value).ToString());
+            await _settingService.SetValueAsync("LabelDefaultCodeType", _cmbLabelCodeType.SelectedIndex == 1 ? "QrCode" : "Barcode128");
+            await _settingService.SetValueAsync("LabelShowStoreName", _chkLabelShowStore.Checked.ToString());
+            await _settingService.SetValueAsync("LabelShowPrice", _chkLabelShowPrice.Checked.ToString());
 
             // Save Security Questions
             if (_cmbQ1.SelectedItem != null) await _settingService.SetValueAsync("AdminRecoveryQ1", _cmbQ1.SelectedItem.ToString()!);
