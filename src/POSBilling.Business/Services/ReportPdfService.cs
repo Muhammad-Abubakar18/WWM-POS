@@ -334,6 +334,8 @@ public class ReportPdfService : IReportPdfService
                     {
                         col.Item().Row(row =>
                         {
+                            RenderHeaderLogo(row, ResolveReportLogoBytes(data.BusinessInfo.LogoBase64));
+
                             row.RelativeItem().Column(titleCol =>
                             {
                                 titleCol.Item().Text(data.BusinessInfo.BusinessName)
@@ -656,6 +658,8 @@ public class ReportPdfService : IReportPdfService
                 {
                     header.Item().Row(row =>
                     {
+                        RenderHeaderLogo(row, ResolveReportLogoBytes(null));
+
                         row.RelativeItem(3).Column(col =>
                         {
                             col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "Walk & Wear Mall" : businessName.ToUpper())
@@ -870,6 +874,8 @@ public class ReportPdfService : IReportPdfService
                 {
                     header.Item().Row(row =>
                     {
+                        RenderHeaderLogo(row, ResolveReportLogoBytes(null));
+
                         row.RelativeItem(3).Column(col =>
                         {
                             col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "Walk & Wear Mall" : businessName.ToUpper())
@@ -1050,6 +1056,8 @@ public class ReportPdfService : IReportPdfService
                 {
                     header.Item().Row(row =>
                     {
+                        RenderHeaderLogo(row, ResolveReportLogoBytes(null));
+
                         row.RelativeItem(3).Column(col =>
                         {
                             col.Item().Text(string.IsNullOrWhiteSpace(businessName) ? "Walk & Wear Mall" : businessName.ToUpper())
@@ -1250,6 +1258,46 @@ public class ReportPdfService : IReportPdfService
             .BorderColor("#E2E8F0")
             .Padding(5)
             .DefaultTextStyle(x => x.FontSize(8.5f).FontColor("#334155"));
+    }
+
+    private static byte[]? ResolveReportLogoBytes(string? logoBase64)
+    {
+        if (!string.IsNullOrWhiteSpace(logoBase64))
+        {
+            try
+            {
+                var raw = logoBase64.Contains(",") ? logoBase64.Split(',')[1] : logoBase64;
+                return Convert.FromBase64String(raw);
+            }
+            catch { }
+        }
+
+        try
+        {
+            var candidates = new[]
+            {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo", "WWM-logo.png"),
+                Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "assets", "logo", "WWM-logo.png"))
+            };
+            foreach (var path in candidates)
+            {
+                if (File.Exists(path))
+                    return File.ReadAllBytes(path);
+            }
+        }
+        catch { }
+
+        return null;
+    }
+
+    private static void RenderHeaderLogo(RowDescriptor row, byte[]? logoBytes)
+    {
+        if (logoBytes == null || logoBytes.Length == 0) return;
+
+        row.ConstantItem(54).PaddingRight(10).AlignMiddle().Element(box =>
+        {
+            box.Width(44).Height(44).Background("#1F2A44").Padding(4).AlignMiddle().AlignCenter().Image(logoBytes).FitArea();
+        });
     }
 
     private static IContainer StyleTableTotalCell(IContainer container)
