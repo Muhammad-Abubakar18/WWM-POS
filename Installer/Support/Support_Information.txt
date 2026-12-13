@@ -1,0 +1,68 @@
+================================================================================
+         HS FITNESS & SPORTS
+         POS BILLING SYSTEM — SUPPORT INFORMATION
+         Version 2.0.0
+================================================================================
+
+Thank you for using the HS fitness & sports POS Billing System.
+If you need assistance, the following support options are available:
+
+--------------------------------------------------------------------------------
+SUPPORT CONTACT DETAILS
+--------------------------------------------------------------------------------
+
+  Developer / Technical Support
+  ──────────────────────────────
+  Name     :  Muhammad Abubakar
+  Phone    :  +92-332-8534807
+  Email    :  [m.abubakar.prof@gmail.com]
+  WhatsApp :  +92-332-8534807
+
+  Business Hours:
+  ──────────────
+  Monday – Friday   :   9:00 AM – 8:00 PM (PKT)
+  Saturday/Sunday              :   Emergency support only
+
+--------------------------------------------------------------------------------
+BEFORE CONTACTING SUPPORT — PLEASE HAVE READY:
+--------------------------------------------------------------------------------
+
+  1. The exact error message (or a screenshot).
+  2. A description of what you were doing when the issue occurred.
+  3. The application version:  2.0.0
+  4. Your Windows version (e.g. Windows 10, Windows 11).
+  5. Log file location:  <Install Directory>\logs\app_log.txt
+
+--------------------------------------------------------------------------------
+SELF-HELP RESOURCES (INCLUDED WITH THIS INSTALLATION)
+--------------------------------------------------------------------------------
+
+  Documentation\User_Manual.txt          — Day-to-day usage guide.
+  Documentation\Admin_Manual.txt         — Admin / settings guide.
+  Documentation\Backup_Restore_Guide.txt — How to back up and restore data.
+  Documentation\Troubleshooting.txt      — Solutions to common problems.
+
+--------------------------------------------------------------------------------
+SOFTWARE UPDATE POLICY
+--------------------------------------------------------------------------------
+
+  * Updates may be issued periodically to fix bugs and add new features.
+  * You will be notified when an update is available.
+  * Always take a database backup before installing any update.
+  * Updates are free for the first year from the date of purchase.
+
+--------------------------------------------------------------------------------
+WARRANTY & LIABILITY DISCLAIMER
+--------------------------------------------------------------------------------
+
+  This software is provided as-is for the exclusive use of HS fitness & sports.
+  The developer shall not be liable for any data loss
+  arising from hardware failure, improper use, or failure to maintain
+  regular backups.
+
+  Regular daily backups are the responsibility of the business owner.
+  (See: Documentation\Backup_Restore_Guide.txt)
+
+================================================================================
+                     END OF SUPPORT INFORMATION
+================================================================================

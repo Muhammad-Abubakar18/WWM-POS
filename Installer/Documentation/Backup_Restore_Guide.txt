@@ -1,0 +1,117 @@
+================================================================================
+         HS FITNESS & SPORTS
+         POS BILLING SYSTEM — BACKUP & RESTORE GUIDE
+         Version 2.0.0
+================================================================================
+
+IMPORTANT: Regular backups protect your business data from hardware failure,
+accidental deletion, or corruption. It is strongly recommended to back up daily.
+
+--------------------------------------------------------------------------------
+SECTION 1 — DATABASE LOCATION
+--------------------------------------------------------------------------------
+
+The POS system uses a single SQLite database file. Its default location is:
+
+  C:\Users\<YourUsername>\AppData\Local\POSBilling\database\POSBilling.db
+
+To navigate there quickly:
+  1. Press  Windows Key + R
+  2. Type:  %LocalAppData%\POSBilling
+  3. Press  ENTER
+  4. You will see the file:  pos.db
+
+--------------------------------------------------------------------------------
+SECTION 2 — HOW TO TAKE A MANUAL BACKUP
+--------------------------------------------------------------------------------
+
+Step 1 — Close the POS Application
+         Always close the app before copying the database to ensure
+         the file is not locked.
+
+Step 2 — Copy the Database File
+         Navigate to:  %LocalAppData%\POSBilling\
+         Right-click on  pos.db  →  Copy
+
+Step 3 — Paste to Your Backup Location
+         Choose one or more of:
+         * USB Flash Drive    (recommended: keep off-site)
+         * External Hard Disk
+         * Google Drive / OneDrive / Dropbox (cloud backup)
+         * Network Share
+
+Step 4 — Rename the Backup (recommended)
+         Rename the copied file to include the date, e.g.:
+           pos_backup_2026-09-07.db
+         This makes it easy to find the right restore point later.
+
+--------------------------------------------------------------------------------
+SECTION 3 — RECOMMENDED BACKUP SCHEDULE
+--------------------------------------------------------------------------------
+
+  Frequency   Location                       Notes
+  ----------  ----------------------------   ---------------------------------
+  Daily       USB Flash Drive                End-of-business backup.
+  Weekly      Cloud Storage (Google Drive)   Keep last 4 weekly copies.
+  Monthly     External Hard Disk             Long-term archive.
+
+--------------------------------------------------------------------------------
+SECTION 4 — HOW TO RESTORE FROM BACKUP
+--------------------------------------------------------------------------------
+
+WARNING: Restoring will REPLACE all current data with the backup data.
+         Any transactions entered after the backup date will be LOST.
+
+Step 1 — Close the POS Application completely.
+
+Step 2 — Navigate to:  %LocalAppData%\POSBilling\
+
+Step 3 — Rename the current database as a safety copy:
+         Rename  pos.db  →  pos_BEFORE_RESTORE_<date>.db
+
+Step 4 — Copy your backup file into the same folder and rename it to:
+           pos.db
+
+Step 5 — Launch the POS Application.
+         The system will use the restored database immediately.
+
+Step 6 — Verify your data:
+         - Check the latest transactions.
+         - Confirm product stock levels look correct.
+
+If anything is wrong, repeat the process using a different backup file.
+
+--------------------------------------------------------------------------------
+SECTION 5 — AUTOMATED BACKUP (OPTIONAL — WINDOWS TASK SCHEDULER)
+--------------------------------------------------------------------------------
+
+You can schedule an automatic nightly backup using Windows Task Scheduler:
+
+1. Create a batch file (e.g. pos_backup.bat) with the following content:
+
+   @echo off
+   set SRC=%LocalAppData%\POSBilling\database\POSBilling.db
+   set DST=D:\POSBackups\pos_backup_%date:~-4,4%-%date:~-7,2%-%date:~-10,2%.db
+   copy "%SRC%" "%DST%"
+
+   (Replace D:\POSBackups\ with your desired backup folder.)
+
+2. Open Task Scheduler → Create Basic Task.
+3. Name it "POS Daily Backup".
+4. Trigger: Daily at a time after close of business (e.g. 11:00 PM).
+5. Action: Start a Program → Browse to your pos_backup.bat file.
+6. Click Finish.
+
+--------------------------------------------------------------------------------
+SECTION 6 — LOGS BACKUP
+--------------------------------------------------------------------------------
+
+Application logs are stored at:
+  <Install Directory>\logs\
+
+It is a good practice to also copy the logs folder periodically, especially
+before or after a system update, as logs may be needed for troubleshooting.
+
+================================================================================
+                     END OF BACKUP & RESTORE GUIDE
+================================================================================

@@ -1,0 +1,171 @@
+================================================================================
+         HS FITNESS & SPORTS
+         POS BILLING SYSTEM — ADMINISTRATOR MANUAL
+         Version 2.0.0
+================================================================================
+
+This manual is intended for the system administrator responsible for managing
+users, settings, suppliers, categories, and system configuration.
+
+--------------------------------------------------------------------------------
+SECTION 1 — FIRST-TIME SETUP
+--------------------------------------------------------------------------------
+
+1.1  Database Initialization
+     - On first launch the application automatically creates the SQLite database
+       at: C:\Users\<YourUsername>\AppData\Local\POSBilling\database\POSBilling.db
+     - No manual setup is required; tables are created automatically.
+
+1.2  Changing the Admin Password
+     - Log in with the initial credentials (see Credentials folder).
+     - Go to Settings → User Management → Edit Admin.
+     - Enter a new strong password (min 8 characters, mix of letters & numbers).
+     - Click "Save".  KEEP THE NEW PASSWORD IN A SECURE PLACE.
+
+1.3  Company / Store Details
+     - Settings → Store Settings.
+     - Enter: Store Name, Address, Phone, Tax Number (if applicable).
+     - These details appear on printed receipts.
+
+--------------------------------------------------------------------------------
+SECTION 2 — USER MANAGEMENT & TAB PERMISSIONS
+--------------------------------------------------------------------------------
+
+2.1  Creating / Editing a User
+     - Go to Users → "+ Add User" (or select user and click "✏ Edit User").
+     - Enter: Full Name, Login Username, System Access Role, and Password.
+     - Custom Tab & Module Permissions:
+       * Admin can choose the EXACT tabs and how many tabs the user can see.
+       * 19 available tabs: Dashboard, Billing, Products, Categories, Brands,
+         Inventory, Customers, Sales History, Reports, Users, Settings, Exchange,
+         Salesmen, Suppliers, Total Expenses, Pending Bills, Pending History,
+         Measurements, and Outsource Bills.
+       * Quick Presets: Select All, Clear All, Cashier Preset, and Manager Preset.
+     - Super Admin (Owner) always maintains full access to all system tabs.
+     - Click "Save Account".
+
+2.2  Roles & Permissions
+     Role        Default Access Level
+     ----------  ---------------------------------------------------------
+     Owner       Super Admin with unconditional full access to all tabs.
+     SubAdmin    Full operational access; tab visibility customizable by Owner.
+     Cashier     Billing & assigned modules; tab visibility customizable by Admin.
+
+2.3  Deactivating a User
+     - Users → Select user → Toggle "Active" checkbox to OFF.
+
+--------------------------------------------------------------------------------
+SECTION 3 — CATEGORIES & BRANDS
+--------------------------------------------------------------------------------
+
+3.1  Adding Categories
+     - Products → Categories → "+ Add Category".
+     - Enter category name (e.g. Cricket, Gym Equipment, Footwear).
+
+3.2  Adding Brands
+     - Products → Brands → "+ Add Brand".
+
+--------------------------------------------------------------------------------
+SECTION 4 — SUPPLIER MANAGEMENT
+--------------------------------------------------------------------------------
+
+4.1  Adding a Supplier
+     - Suppliers → "+ Add Supplier".
+     - Fill in: Name*, Contact, City/Address, Categories Supplied.
+     - Under Financial Ledger:
+       * Total Business Amount — total value of goods purchased.
+       * Total Paid Amount    — amount already paid to supplier.
+       * Remaining Balance    — auto-calculated (Total - Paid).
+       * Payment Due Date     — optional due date with alert threshold.
+
+4.2  Recording a Payment
+     - Suppliers → Select supplier → "Record Payment".
+     - Enter the amount paid; remaining balance updates automatically.
+
+4.3  Viewing Payment History
+     - Suppliers → Select supplier → "View History".
+
+--------------------------------------------------------------------------------
+SECTION 5 — PRICING RULES (IMPORTANT)
+--------------------------------------------------------------------------------
+
+* Selling Price MUST always be greater than Purchase Price.
+  The system enforces this rule and will reject invalid entries.
+
+* Variant Pricing:
+  - Each product variant (size/weight/colour) can have its own price.
+  - The variant price must also be greater than the product's purchase price.
+
+* Weight/Length Products (Kg / Ft):
+  - Purchase Price and Selling Price are entered PER UNIT (per Kg or per Ft).
+  - Variant prices are auto-calculated (e.g. 2.5 Kg × Rs200/Kg = Rs500).
+
+--------------------------------------------------------------------------------
+SECTION 6 — BACKUP & RESTORE
+--------------------------------------------------------------------------------
+
+See the separate "Backup_Restore_Guide.txt" file for full instructions.
+
+Quick summary:
+  - Database location: C:\Users\<User>\AppData\Local\POSBilling\database\POSBilling.db
+  - Copy this file to a USB drive or cloud storage regularly.
+
+--------------------------------------------------------------------------------
+SECTION 7 — SYSTEM SETTINGS
+--------------------------------------------------------------------------------
+
+7.1  Receipt Settings
+     - Settings → Receipt → configure header text, footer message, logo.
+
+7.2  Low Stock Alert Threshold
+     - Each product has an individual Minimum Stock setting.
+     - When stock falls below this level, alerts appear in the dashboard.
+
+7.3  Tax Configuration
+     - Settings → Tax → enter tax rate % (0 for tax-free).
+
+7.4  Application Logs
+     - Logs are stored in: <InstallDir>\logs\
+     - Share log files with support when reporting issues.
+
+--------------------------------------------------------------------------------
+SECTION 8 — DATA MANAGEMENT
+--------------------------------------------------------------------------------
+
+8.1  Importing Products (Bulk)
+     - Products → Import → select a CSV file with columns:
+       Name, Category, Unit, PurchasePrice, SellingPrice, Stock.
+
+8.2  Exporting Data
+     - Reports → Export provides Excel/PDF export for all major reports.
+
+--------------------------------------------------------------------------------
+SECTION 9 — FINANCIAL CONTROLS & PROFIT MARGIN AUDITING
+--------------------------------------------------------------------------------
+
+9.1  Gross Margin vs. Clean Net Profit Configuration
+     - Gross Margin = Total Net Sales SubTotal - Cost of Goods Sold (COGS).
+     - Clean Net Profit = Gross Margin - Adjusted (Paid) Operating Expenses.
+     - Pricing Enforcement:
+       * All product creation & editing dialogs strictly require SellingPrice > PurchasePrice.
+       * Variant matrices (sizes/weights) calculate proportional costs to safeguard margin.
+
+9.2  Expense Management & Adjustments
+     - Under "Total Expenses", administrators and managers can categorize expenses
+       (Rent, Utilities, Staff, Repairs, Delivery, Marketing).
+     - Marking an expense as "Adjusted" immediately deducts it from the period's
+       Gross Margin to reflect the authentic bottom-line Net Profit on the Dashboard.
+
+9.3  Outsource Product Cost Reconciliation
+     - When staff sell items arranged on-demand from neighboring shops, ensure
+       base costs are settled promptly under the "Outsource Bills" module.
+     - Once settled, the system automatically computes exact incremental net profit
+       without corrupting local warehouse stock valuations.
+
+9.4  Financial Report Auditing & PDF Exports
+     - Daily & monthly Profit & Loss statements can be exported directly to PDF
+       with full graphical charts for executive review and tax filings.
+
+================================================================================
+                     END OF ADMINISTRATOR MANUAL
+================================================================================

@@ -1,0 +1,180 @@
+================================================================================
+         HS FITNESS & SPORTS
+         POS BILLING SYSTEM — TROUBLESHOOTING GUIDE
+         Version 2.0.0
+================================================================================
+
+This guide covers the most common issues and their solutions.
+If your issue is not listed here, contact support (see Support_Information.txt).
+
+--------------------------------------------------------------------------------
+ISSUE 1 — APPLICATION WON'T START / CRASHES ON LAUNCH
+--------------------------------------------------------------------------------
+
+Symptom : A black window appears and disappears, or an error dialog shows
+          "Application failed to start."
+
+Solutions:
+  a) Make sure .NET 8 Desktop Runtime is installed.
+     Download from: https://dotnet.microsoft.com/en-us/download/dotnet/8.0
+     (Select: .NET Desktop Runtime 8.x — Windows x64)
+
+  b) Run the application as Administrator:
+     Right-click the desktop icon → "Run as Administrator".
+
+  c) Check that the database folder exists and is writable:
+     Open:  %LocalAppData%\POSBilling\
+     If the folder doesn't exist, create it manually.
+
+  d) Check the log file for errors:
+     <Install Directory>\logs\app_log.txt
+
+--------------------------------------------------------------------------------
+ISSUE 2 — LOGIN FAILED / WRONG PASSWORD
+--------------------------------------------------------------------------------
+
+Symptom : "Invalid username or password" message on login screen.
+
+Solutions:
+  a) Ensure CAPS LOCK is OFF — passwords are case-sensitive.
+
+  b) Use the initial admin credentials provided in:
+     Credentials\Initial_Admin_Credentials.txt
+
+  c) If the admin password was changed and is now lost, contact support for
+     a database reset procedure.
+
+--------------------------------------------------------------------------------
+ISSUE 3 — BARCODE SCANNER NOT WORKING
+--------------------------------------------------------------------------------
+
+Symptom : Scanning a barcode does nothing, or wrong product is found.
+
+Solutions:
+  a) Ensure the scanner is in "USB HID Keyboard Emulation" mode.
+     Consult your scanner's manual to switch modes.
+
+  b) Click inside the Product Search box first, then scan.
+
+  c) If the barcode is not found, add the product manually:
+     Products → Add Product → enter the barcode in the "Barcode" field.
+
+  d) Test the scanner in Notepad — if text appears there, the scanner works
+     and the product may simply not be in the database.
+
+--------------------------------------------------------------------------------
+ISSUE 4 — RECEIPT NOT PRINTING
+--------------------------------------------------------------------------------
+
+Symptom : "Print" button clicked but nothing happens, or printer error.
+
+Solutions:
+  a) Check that the printer is ON, connected, and not in error state.
+
+  b) Set the correct default printer:
+     Windows Settings → Bluetooth & devices → Printers & scanners
+     → Select your receipt printer → Set as Default.
+
+  c) If using a thermal (receipt) printer, ensure the correct paper width
+     is configured (typically 58mm or 80mm).
+
+  d) Try printing a test page from Windows Printer settings.
+
+  e) If the receipt still doesn't print, note the exact error message and
+     contact support.
+
+--------------------------------------------------------------------------------
+ISSUE 5 — DATA NOT SAVING / CHANGES LOST AFTER RESTART
+--------------------------------------------------------------------------------
+
+Symptom : Products added, sales recorded, or settings changed disappear
+          after closing and reopening the application.
+
+Solutions:
+  a) Ensure the application has write permission to:
+       %LocalAppData%\POSBilling\
+     Right-click the folder → Properties → Security → ensure your user has
+     "Full Control".
+
+  b) Check available disk space — a full disk prevents database writes.
+
+  c) Check logs for any database error:
+       <Install Directory>\logs\app_log.txt
+
+--------------------------------------------------------------------------------
+ISSUE 6 — STOCK NUMBERS SEEM INCORRECT
+--------------------------------------------------------------------------------
+
+Symptom : Product stock shows wrong number after sales or returns.
+
+Solutions:
+  a) For products with variants, stock is tracked per variant.
+     Check the product's variant detail page for per-variant stock.
+
+  b) Use Inventory → Stock Adjustment to manually correct stock levels
+     after a physical count.
+
+  c) Ensure all returns were processed through the Returns module so stock
+     is correctly restored.
+
+--------------------------------------------------------------------------------
+ISSUE 7 — SELLING PRICE ERROR WHEN ADDING PRODUCT
+--------------------------------------------------------------------------------
+
+Symptom : "Selling Price must be greater than Purchase Price" warning.
+
+Solution:
+  - This is an enforced business rule.
+  - Ensure the Selling Price field contains a value HIGHER than the
+    Purchase Price before clicking Save.
+  - For weight/length products, both prices are per-unit rates.
+
+--------------------------------------------------------------------------------
+ISSUE 8 — SLOW PERFORMANCE
+--------------------------------------------------------------------------------
+
+Symptom : Application is sluggish; screens take long to load.
+
+Solutions:
+  a) Restart the application.
+
+  b) Restart the computer.
+
+  c) Run Disk Cleanup to free up space on the system drive.
+
+  d) If the database has grown very large (check pos.db file size > 500 MB),
+     contact support for a database optimisation procedure.
+
+--------------------------------------------------------------------------------
+ISSUE 9 — "DATABASE IS LOCKED" ERROR
+--------------------------------------------------------------------------------
+
+Symptom : Error message: "Database is locked" or "unable to open database."
+
+Solutions:
+  a) Ensure only ONE instance of the application is running.
+     Check Task Manager → End any extra "POSBilling.Desktop" processes.
+
+  b) Restart the computer.
+
+  c) If the issue persists, restore from the most recent backup.
+     (See Backup_Restore_Guide.txt)
+
+--------------------------------------------------------------------------------
+ISSUE 10 — APPLICATION UPDATE / REINSTALL
+--------------------------------------------------------------------------------
+
+Symptom : New installer available; need to update without losing data.
+
+Steps:
+  1. Take a fresh database backup (see Backup_Restore_Guide.txt).
+  2. Run the new installer — it will upgrade the application files only.
+  3. Your database (pos.db) is stored separately and will NOT be overwritten.
+  4. Launch the application and verify everything is working.
+
+================================================================================
+         IF YOUR ISSUE IS NOT LISTED HERE, CONTACT SUPPORT:
+         See:  Support\Support_Information.txt
+================================================================================
+                     END OF TROUBLESHOOTING GUIDE
+================================================================================

@@ -1,0 +1,311 @@
+================================================================================
+         HS FITNESS & SPORTS
+         POS BILLING SYSTEM — USER MANUAL
+         Version 2.0.0
+================================================================================
+
+Thank you for using the HS fitness & sports POS Billing System.
+This manual covers day-to-day operation for cashiers and sales staff.
+
+--------------------------------------------------------------------------------
+SECTION 1 — GETTING STARTED
+--------------------------------------------------------------------------------
+
+1.1  Launching the Application
+     - Double-click the "HS FITNESS & SPORTS" desktop icon.
+     - Enter your username and password at the login screen.
+     - Select your role (Cashier / Manager) if prompted.
+
+1.2  Main Dashboard Overview
+     - Left sidebar : Navigation menu (Billing, Products, Inventory, Customers, Reports…)
+     - Top bar      : Current user, date/time, quick-action buttons, disk space monitor.
+     - Centre area  : Active panel / form for the selected module.
+
+--------------------------------------------------------------------------------
+SECTION 2 — BILLING (POS TERMINAL)
+--------------------------------------------------------------------------------
+
+2.1  Starting a New Sale
+     - Click "Billing" in the sidebar.
+     - Search for a product by Name, Barcode, or SKU in the search bar.
+     - Click on a product tile or press ENTER to add it to the cart.
+
+2.2  Selecting Product Variants (Colour / Size / Weight)
+     - If a product has variants (e.g. sizes S, M, L or weights 2 Kg, 5 Kg),
+       a variant selection dialog will open automatically.
+     - Choose the required variant from the list and click "Select".
+     - NOTE: Price is calculated automatically and shown in the cart.
+
+2.3  Adjusting Quantities
+     - In the cart, click the Qty field on any row and type the new quantity,
+       or use the +/- buttons.
+
+2.4  Applying Discounts
+     - Type a discount amount or percentage in the Discount field at the bottom.
+
+2.5  Completing the Sale & Customer Prompt
+     - Select payment method: Cash / Card / Other.
+     - For Cash, enter the amount received — change is calculated automatically.
+     - Click "Complete Sale".
+     - A Customer Prompt dialog will appear:
+       * Enter Customer Name, Phone/WhatsApp, Email, Address, OR
+       * Click "⚡ Skip (Walk-in)" to proceed immediately without saving customer details.
+     - The invoice is recorded and receipt is printed.
+
+2.6  Cancelling a Sale
+     - Click "Cancel / Clear" to void all items in the current cart.
+
+--------------------------------------------------------------------------------
+SECTION 3 — CUSTOMER MANAGEMENT & WHATSAPP DIRECTORY
+--------------------------------------------------------------------------------
+
+3.1  Overview
+     - Open "👥 Customers" in the sidebar navigation.
+     - View 4 live KPI stats cards at the top:
+       * Total Customers
+       * Total Orders
+       * Total Spent (PKR)
+       * WhatsApp Active (customers with registered phone numbers)
+
+3.2  Searching & Filtering Customers
+     - Type in the search box to find customers by name, phone, email, or address.
+     - Use the dropdown filter to view:
+       * All Customers
+       * Top Spenders (Rs 5,000+)
+       * With WhatsApp
+       * Active Only
+       * Inactive Only
+
+3.3  Adding & Editing Customers
+     - Click "＋ Add Customer" to register a new customer profile.
+     - Select any customer and click "✏ Edit Details" (or double-click row) to update.
+
+3.4  One-Click WhatsApp Messaging
+     - Click the "💬 Chat" button in any customer row or click the "💬 WhatsApp" button
+       at the bottom.
+     - Choose from pre-formatted message templates (Greetings, Promo/Discounts,
+       Order Updates, Balance Inquiries) or compose a custom message.
+     - Click "Send via WhatsApp Web" to launch WhatsApp Web directly.
+
+3.5  Toggling Status & Permanent Deletion
+     - "🔄 Toggle Status": Deactivate or reactivate customer accounts without deleting.
+     - "🗑 Permanent Delete": Permanently delete customer from database with safety
+       confirmation. All previous sales records and invoice history remain intact.
+
+--------------------------------------------------------------------------------
+SECTION 4 — PRODUCTS
+--------------------------------------------------------------------------------
+
+4.1  Viewing Products
+     - Click "Products" in the sidebar to see the full product catalogue.
+     - Use the search bar or category filter to narrow results.
+
+4.2  Adding a New Product
+     - Click the "+ Add Product" button.
+     - Fill in: Name*, Category*, Unit (Pcs / Kg / Ft…), Purchase Price*,
+       Selling Price*, and any optional fields.
+     - IMPORTANT: Selling Price MUST be greater than Purchase Price.
+       The system will warn you and prevent saving if this rule is violated.
+     - Optionally add Colour/Size/Weight variants in the Variants section.
+     - Click "Save Product".
+
+4.3  Editing a Product
+     - Locate the product in the list and click the ✏ Edit icon.
+     - Modify fields as needed and click "Save Product".
+
+4.4  Deactivating / Deleting a Product
+     - Click the 🗑 Delete icon to deactivate a product (it will no longer
+       appear in the POS billing screen).
+
+--------------------------------------------------------------------------------
+SECTION 5 — INVENTORY
+--------------------------------------------------------------------------------
+
+5.1  Stock Overview
+     - Navigate to the Inventory module to see current stock levels.
+     - Items below minimum stock threshold are highlighted in red.
+
+5.2  Adjusting Stock
+     - Use the Stock Adjustment feature to manually add or remove stock
+       (e.g. after a manual count, damage write-off, or direct purchase entry).
+
+--------------------------------------------------------------------------------
+SECTION 6 — RETURNS & EXCHANGES
+--------------------------------------------------------------------------------
+
+6.1  Processing a Return
+     - Go to the "Returns" module and search by Invoice Number.
+     - Select the item(s) to return and choose "Return & Cash Refund".
+     - Confirm the quantity and click "Process Return".
+
+6.2  Processing an Exchange
+     - Follow the same steps but choose "Product Exchange / Swap".
+     - Search for and select the replacement product.
+     - Confirm the price difference (refund or additional charge) and proceed.
+
+--------------------------------------------------------------------------------
+SECTION 7 — OUTSOURCED / ARRANGED PRODUCTS & SETTLEMENT
+--------------------------------------------------------------------------------
+
+7.1  What is an Outsource Product?
+     - When a customer requests an item not in your store inventory, you can
+       arrange it on-demand from a neighboring shopkeeper.
+     - It does NOT deduct from your local store inventory.
+
+7.2  Adding an Outsource Item to a Bill
+     - In the Billing screen, click "🤝 + Outsource" (or press F4 / Ctrl+O).
+     - Enter the Item Name, Quantity, and Selling Price.
+     - Optionally enter the Neighbor Shop Name and Base Cost (if known).
+     - Click "✓ Add to Order". The item appears in the cart with an amber badge.
+     - Complete the order as normal.
+
+7.3  Settling Base Purchase Cost & Finalizing Net Profit
+     - Open "Outsource Products" in the sidebar navigation.
+     - Click "✏️ Settle Base Cost" next to any pending bill.
+     - Enter what was actually paid to the neighbor shopkeeper for each item.
+     - Click "💾 Save & Settle Profit".
+     - The net profit margin is calculated and automatically reflected in Sales
+       History, Daily Summaries, and Profit Reports.
+
+--------------------------------------------------------------------------------
+SECTION 8 — SYSTEM MONITORING & STORAGE
+--------------------------------------------------------------------------------
+
+8.1  Disk Space Alert Indicator
+     - Top bar displays a live free disk space monitor (e.g., "💾 79.7 GB Free").
+     - Color coded:
+       * Green  : Healthy disk storage.
+       * Orange : Warning (under 10 GB free).
+       * Red    : Critical alert (under 3 GB free) with cleanup recommendations.
+
+--------------------------------------------------------------------------------
+SECTION 9 — FINANCIAL METRICS & PROFITABILITY CALCULATIONS
+--------------------------------------------------------------------------------
+
+The POS Billing System provides automated, real-time financial tracking and
+profitability analytics. Below is a detailed breakdown of all financial terms,
+formulas, and reporting logic used throughout the application.
+
+9.1  Key Financial Definitions & Formulas
+
+     1. Gross Sales Revenue (Grand Total)
+        - The total gross amount of all completed customer sales invoices within
+          the selected date range, including item totals, taxes, and after discounts.
+        - Formula: Gross Revenue = Sum of all Completed Invoice Total Amounts
+
+     2. Cost of Goods Sold (COGS)
+        - The exact acquisition/purchase cost of the inventory sold to customers.
+        - Computed individually for each sale item based on:
+          * Historical Unit Cost recorded at the time of sale.
+          * Variant weight/length proportions (e.g. 2.5 Kg × Rs 200/Kg cost).
+          * Settled base cost for arranged/outsourced products.
+        - Formula: COGS = Sum of (Item Unit Cost × Item Quantity Sold)
+
+     3. Gross Margin (Raw Profit)
+        - The raw profit generated directly from merchandise sales before deducting
+          operational store expenses (rent, utilities, salaries, tea/refreshments).
+        - Formula:
+            Gross Margin (Raw Profit) = Net Merchandise Sales SubTotal - COGS
+        - Gross Margin Percentage (%):
+            Gross Margin % = (Gross Margin / Net Sales SubTotal) × 100
+        - Significance: Indicates the pricing strength, markup markup health,
+          and direct profitability of your sports products catalogue.
+
+     4. Operating Expenses (Adjusted vs. Pending)
+        - The store's operational overhead costs recorded in the "Total Expenses" module.
+        - Adjusted Expenses (Paid): Expenses marked as paid/cleared. These are
+          automatically deducted from the Gross Margin to yield the true Net Profit.
+        - Pending Expenses (Unpaid): Operating expenses booked for future payment
+          (e.g., upcoming utility bills, pending supplier utility bills). They do
+          not reduce immediate realized cash but are tracked for liability awareness.
+        - Formula: Total Expenses = Adjusted Expenses + Pending Expenses
+
+     5. Net Sales (After Expenses)
+        - Net operational revenue remaining after subtracting adjusted operating expenses
+          from Gross Sales Revenue.
+        - Formula: Net Sales = Gross Sales Revenue - Adjusted Expenses
+
+     6. Clean Net Profit (Bottom-Line Profit)
+        - The ultimate bottom-line earnings of the business for the selected period
+          after paying for product costs (COGS) and all settled operational expenses.
+        - Formula:
+            Clean Net Profit = Gross Margin (Raw Profit) - Adjusted Operating Expenses
+        - Net Profit Margin Percentage (%):
+            Net Profit Margin % = (Clean Net Profit / Gross Sales Revenue) × 100
+
+9.2  Step-by-Step Practical Example
+
+     Suppose your sports shop had the following activity over one week:
+       * Total Sales (Invoices)        : Rs 150,000 (Gross Revenue)
+       * Cost of Goods Sold (COGS)     : Rs 100,000 (Purchase Cost of items sold)
+       * Store Rent & Electricity Paid : Rs  12,000 (Adjusted Operating Expense)
+       * Staff Daily Refreshment & Tea : Rs   3,000 (Adjusted Operating Expense)
+       * Pending Utility Bill (Due)    : Rs   4,000 (Pending Expense - Not yet paid)
+
+     Calculations:
+       * Gross Margin (Raw Profit) = Rs 150,000 - Rs 100,000 = Rs 50,000
+       * Gross Margin %            = (50,000 / 150,000) × 100 = 33.33%
+       * Adjusted Expenses         = Rs 12,000 + Rs 3,000     = Rs 15,000
+       * Clean Net Profit          = Rs 50,000 - Rs 15,000    = Rs 35,000
+       * Net Profit Margin %       = (35,000 / 150,000) × 100 = 23.33%
+
+9.3  Outsourced / Neighbor Shop Profit Settlement
+     - When you arrange products from neighboring shops:
+       * Selling Price to Customer   : e.g., Rs 1,500
+       * Base Cost Paid to Neighbor  : e.g., Rs 1,100 (entered during settlement)
+       * Net Profit Realized         : Rs 1,500 - Rs 1,100 = Rs 400
+     - As soon as the base cost is settled in the "Outsource Products" tab, the Rs 400
+       margin automatically feeds into Gross Margin and Clean Net Profit.
+
+9.4  Cash Drawer & Payment Channel Reconciliation
+     - Cash Drawer Sales : Exact cash physically received in the cash register.
+     - Card / Online Sales Breakdown :
+       * EasyPaisa
+       * JazzCash
+       * Bank Transfer
+       * Card / POS Terminal
+     - Pending Customer Bills (Receivables) : Uncollected balance on credit/pay-later
+       bills (tracked separately to ensure cash flow clarity).
+
+--------------------------------------------------------------------------------
+SECTION 10 — REPORTS & DATA EXPORT
+--------------------------------------------------------------------------------
+
+10.1 Visual Analytics Dashboard
+     - Accessible via Reports → Visual Dashboard.
+     - 5 Core Profitability Cards: Gross Sales Revenue, Adjusted Expenses,
+       Net Sales (After Exp), Gross Margin, Clean Net Profit.
+     - 4 Cash & Drawer Cards: Pending Expenses, Cash Drawer Sales,
+       Card/Online Sales Breakdown (with tooltip), Pending Customer Bills.
+     - Interactive Sales & Profit Trend Lines with Daily / Weekly / Monthly grouping.
+     - Top 5 Best-Selling Products vs. Slow-Moving Items bar charts.
+
+10.2 Detailed Grid Reports
+     - Daily Sales Summary : Date-by-date breakdown of invoices, discount, tax, cash, card.
+     - Profit & Loss Report: Daily revenue, COGS, profit, and margin percentages.
+     - Inventory Valuation : Total in-stock valuation at purchase cost.
+     - Low Stock Alerts    : Products at or below minimum threshold.
+     - Warranty Tracker    : Active and expired warranties.
+
+10.3 Salesmen Performance Report
+     - View sales volume, invoice count, and revenue generated per salesman.
+     - Daily trend chart for sales staff comparisons.
+
+10.4 Exporting Reports
+     - Click the "📥 Download Report" button at the top right of Reports.
+     - Select format:
+       * PDF Document (Formatted with store header, charts, and clean table layout).
+       * Microsoft Excel / CSV (For accounting software or spreadsheets).
+
+--------------------------------------------------------------------------------
+SECTION 11 — COMMON TIPS & SHORTCUTS
+--------------------------------------------------------------------------------
+
+* F4 or Ctrl + O : Open Add Outsource Item dialog directly during billing.
+* F1             : Quick focus search box in Billing.
+* Always log out at end of shift: Top bar -> Sign Out.
+* For any system slowness, restart the application (data is auto-saved).
+
+================================================================================
+                     END OF USER MANUAL
+================================================================================
