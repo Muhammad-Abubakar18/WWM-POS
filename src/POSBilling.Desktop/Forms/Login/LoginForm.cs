@@ -140,13 +140,20 @@ public sealed class LoginForm : Form
 
     private void BuildBrandHeader()
     {
-        var picLogo = new PictureBox
+        var picLogo = new Panel
         {
             Size = new Size(92, 92),
             Location = new Point(16, 16),
-            BackColor = Color.Transparent,
-            SizeMode = PictureBoxSizeMode.Zoom,
-            Image = _logoImage
+            BackColor = Color.Transparent
+        };
+        picLogo.Paint += (s, e) =>
+        {
+            if (_logoImage == null) return;
+            e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+            e.Graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+            e.Graphics.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+            e.Graphics.DrawImage(_logoImage, new Rectangle(0, 0, picLogo.Width, picLogo.Height));
         };
 
         var lblBrand = new Label
