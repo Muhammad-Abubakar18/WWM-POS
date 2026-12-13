@@ -448,7 +448,7 @@ public sealed class ReportExportDialog : Form
 
             if (previewMode)
             {
-                string tempPath = Path.Combine(Path.GetTempPath(), $"POS_Business_Report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+                string tempPath = Path.Combine(Path.GetTempPath(), $"Walk_Wear_Mall_Report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
                 await File.WriteAllBytesAsync(tempPath, pdfBytes);
 
                 Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
@@ -459,8 +459,8 @@ public sealed class ReportExportDialog : Form
                 using var saveDialog = new SaveFileDialog
                 {
                     Filter = "PDF Document (*.pdf)|*.pdf",
-                    Title = "Save Business Report",
-                    FileName = $"Business_Report_{_dtpStart.Value:yyyyMMdd}_to_{_dtpEnd.Value:yyyyMMdd}.pdf",
+                    Title = "Save Walk & Wear Mall Business Report",
+                    FileName = $"Walk_Wear_Mall_Report_{_dtpStart.Value:yyyyMMdd}_to_{_dtpEnd.Value:yyyyMMdd}.pdf",
                     InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
                 };
 

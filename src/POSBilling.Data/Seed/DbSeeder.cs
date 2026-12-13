@@ -292,7 +292,7 @@ public static class DbSeeder
             try
             {
                 await context.Database.ExecuteSqlRawAsync(
-                    "UPDATE Settings SET Value = 'Walk & Wear Mall' WHERE Key = 'BusinessName' AND (Value LIKE '%Zahid Shah%' OR Value = 'POS-Billing Store' OR Value = 'Walk & Wear Mall' OR Value = 'Walk & Wear Mall' OR Value = '');");
+                    "UPDATE Settings SET Value = 'Walk & Wear Mall' WHERE Key = 'BusinessName' AND (Value LIKE '%Zahid Shah%' OR Value LIKE 'HS %' COLLATE NOCASE OR Value LIKE '%Fitness%Sports%' COLLATE NOCASE OR Value = 'POS-Billing Store' OR Value = '');");
             }
             catch { }
         }
