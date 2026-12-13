@@ -16,6 +16,9 @@ public class LabelSettingsDto
     public BarcodeCodeType DefaultCodeType { get; set; } = BarcodeCodeType.Barcode128;
     public bool ShowStoreName { get; set; } = true;
     public bool ShowPrice { get; set; } = true;
+    public float ProductFontSize { get; set; } = 7.0f;
+    public float PriceFontSize { get; set; } = 7.5f;
+    public int CodeSizePercent { get; set; } = 100;
 }
 
 public class LabelPrintItemDto

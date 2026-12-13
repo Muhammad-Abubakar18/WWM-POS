@@ -142,20 +142,23 @@ public sealed class ProductEditForm : Form
 
         var footerButtons = new FlowLayoutPanel
         {
-            Dock = DockStyle.Right,
+            Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
-            AutoSize = true,
-            Height = 40,
+            WrapContents = false,
+            AutoSize = false,
             Padding = new Padding(0)
         };
 
         _btnSave = new Button
         {
-            Text = "💾 Save Product & Variants",
-            Width = 220,
+            Text = "💾 Save Product",
+            AutoSize = true,
+            MinimumSize = new Size(165, 40),
             Height = 40,
+            Padding = new Padding(14, 0, 14, 0),
             Font = new Font("Segoe UI", 10f, FontStyle.Bold),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            UseMnemonic = false
         };
         AppTheme.StylePrimaryButton(_btnSave);
         _btnSave.Click += async (_, __) => await SaveAsync();
@@ -163,8 +166,10 @@ public sealed class ProductEditForm : Form
         _btnCancel = new Button
         {
             Text = "Cancel",
-            Width = 110,
+            AutoSize = true,
+            MinimumSize = new Size(100, 40),
             Height = 40,
+            Padding = new Padding(12, 0, 12, 0),
             Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 0, 10, 0)
@@ -174,12 +179,15 @@ public sealed class ProductEditForm : Form
 
         _btnPrintLabels = new Button
         {
-            Text = "🏷 Generate & Print QR/Barcode",
-            Width = 235,
+            Text = "🏷 Print QR / Barcode",
+            AutoSize = true,
+            MinimumSize = new Size(185, 40),
             Height = 40,
+            Padding = new Padding(14, 0, 14, 0),
             Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             Cursor = Cursors.Hand,
-            Margin = new Padding(0, 0, 10, 0)
+            Margin = new Padding(0, 0, 10, 0),
+            UseMnemonic = false
         };
         AppTheme.StyleSecondaryButton(_btnPrintLabels);
         _btnPrintLabels.Click += (_, __) => OpenBarcodePrintDialog();
@@ -274,7 +282,35 @@ public sealed class ProductEditForm : Form
         tblBasic.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F)); // Gender + Warranty
 
         tblBasic.Controls.Add(CreateField("Product Name *", _txtName), 0, 0);
-        tblBasic.Controls.Add(CreateField("Main Barcode / SKU", _txtBarcode), 1, 0);
+
+        var barcodeField = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0)
+        };
+        barcodeField.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        barcodeField.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        barcodeField.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        _txtBarcode.Margin = new Padding(0, 0, 8, 0);
+        var btnInlineBarcode = new Button
+        {
+            Text = "🏷 QR / Barcode",
+            AutoSize = true,
+            MinimumSize = new Size(135, 32),
+            Height = 32,
+            Padding = new Padding(10, 0, 10, 0),
+            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        AppTheme.StyleSecondaryButton(btnInlineBarcode);
+        btnInlineBarcode.Click += (_, __) => OpenBarcodePrintDialog();
+        barcodeField.Controls.Add(_txtBarcode, 0, 0);
+        barcodeField.Controls.Add(btnInlineBarcode, 1, 0);
+        tblBasic.Controls.Add(CreateField("Main Barcode / SKU", barcodeField), 1, 0);
 
         tblBasic.Controls.Add(CreateField("Category *", _cmbCategory), 0, 1);
         tblBasic.Controls.Add(CreateField("Brand", _cmbBrand), 1, 1);
