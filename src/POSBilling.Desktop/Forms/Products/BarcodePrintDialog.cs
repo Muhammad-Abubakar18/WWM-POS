@@ -202,44 +202,35 @@ public sealed class BarcodePrintDialog : Form
         split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 67F));
         split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
 
-        var leftPanel = new TableLayoutPanel
+        var leftPanel = new Panel
         {
             Dock = DockStyle.Fill,
-            RowCount = 3,
-            ColumnCount = 1,
             Margin = new Padding(0, 0, 12, 0)
         };
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        // Options GroupBox using compact TableLayoutPanel (zero horizontal overflow at any DPI)
+        // Options GroupBox with explicit compact height so toolbar + grid always have full room
         var grpOptions = new GroupBox
         {
             Text = "Label Format && Printer",
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Top,
+            Height = 166,
             ForeColor = AppTheme.TextPrimary,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(10, 6, 10, 8),
-            Margin = new Padding(0, 0, 0, 8)
+            Padding = new Padding(10, 6, 10, 6)
         };
 
         var optionsTable = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
             RowCount = 4,
             Margin = new Padding(0)
         };
         optionsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));
 
         // Row 0: Code Type + Store/Price toggles
         var row1Flow = new FlowLayoutPanel
@@ -389,11 +380,10 @@ public sealed class BarcodePrintDialog : Form
         // Toolbar (compact labels so all 4 buttons fit cleanly side-by-side)
         var toolbar = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0, 0, 0, 6)
+            Dock = DockStyle.Top,
+            Height = 44,
+            WrapContents = false,
+            Padding = new Padding(0, 6, 0, 4)
         };
 
         var btnSelectAll = MakeToolbarButton("Select All", false);
@@ -450,9 +440,9 @@ public sealed class BarcodePrintDialog : Form
         _gridItems.CellValueChanged += (_, e) => OnGridCellChanged(e.RowIndex);
         _gridItems.SelectionChanged += (_, __) => RefreshPreview();
 
-        leftPanel.Controls.Add(grpOptions, 0, 0);
-        leftPanel.Controls.Add(toolbar, 0, 1);
-        leftPanel.Controls.Add(_gridItems, 0, 2);
+        leftPanel.Controls.Add(_gridItems);
+        leftPanel.Controls.Add(toolbar);
+        leftPanel.Controls.Add(grpOptions);
 
         // Right: Live Preview Panel with neutral backing canvas so sticker edges stand out
         var grpPreview = new GroupBox
