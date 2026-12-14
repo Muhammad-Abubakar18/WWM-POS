@@ -19,8 +19,8 @@ public class LabelSettingsDto
     public float ProductFontSize { get; set; } = 7.0f;
     public float PriceFontSize { get; set; } = 7.5f;
     public int CodeSizePercent { get; set; } = 100;
-    public int OffsetXmm { get; set; } = 0;
-    public int OffsetYmm { get; set; } = 0;
+    public float OffsetXmm { get; set; } = 0f;
+    public float OffsetYmm { get; set; } = 0f;
 }
 
 public class LabelPrintItemDto

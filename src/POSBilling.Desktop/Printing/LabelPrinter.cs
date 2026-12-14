@@ -347,7 +347,7 @@ public class LabelPrinter
         return Math.Max(40, (int)Math.Round((mm / 25.4) * 100.0));
     }
 
-    private static float MmToHundredthsOfInchSigned(int mm)
+    private static float MmToHundredthsOfInchSigned(float mm)
     {
         return (float)((mm / 25.4) * 100.0);
     }

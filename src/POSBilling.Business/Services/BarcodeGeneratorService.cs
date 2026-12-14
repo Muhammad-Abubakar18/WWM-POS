@@ -149,13 +149,13 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
         if (all.TryGetValue(KeyCodeSizePercent, out var cspStr) && int.TryParse(cspStr, out var parsedCsp))
             codeSizePercent = Math.Clamp(parsedCsp, 40, 100);
 
-        int offsetXmm = 0;
-        if (all.TryGetValue(KeyOffsetXmm, out var oxStr) && int.TryParse(oxStr, out var parsedOx))
-            offsetXmm = Math.Clamp(parsedOx, -15, 15);
+        float offsetXmm = 0f;
+        if (all.TryGetValue(KeyOffsetXmm, out var oxStr) && float.TryParse(oxStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsedOx))
+            offsetXmm = Math.Clamp(parsedOx, -15f, 15f);
 
-        int offsetYmm = 0;
-        if (all.TryGetValue(KeyOffsetYmm, out var oyStr) && int.TryParse(oyStr, out var parsedOy))
-            offsetYmm = Math.Clamp(parsedOy, -15, 15);
+        float offsetYmm = 0f;
+        if (all.TryGetValue(KeyOffsetYmm, out var oyStr) && float.TryParse(oyStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsedOy))
+            offsetYmm = Math.Clamp(parsedOy, -15f, 15f);
 
         all.TryGetValue(KeyPrinterName, out var printerName);
 
@@ -191,7 +191,7 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
         await _settingService.SetValueAsync(KeyProductFontSize, Math.Clamp(settings.ProductFontSize, 4.5f, 16.0f).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _settingService.SetValueAsync(KeyPriceFontSize, Math.Clamp(settings.PriceFontSize, 4.5f, 16.0f).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _settingService.SetValueAsync(KeyCodeSizePercent, Math.Clamp(settings.CodeSizePercent, 40, 100).ToString());
-        await _settingService.SetValueAsync(KeyOffsetXmm, Math.Clamp(settings.OffsetXmm, -15, 15).ToString());
-        await _settingService.SetValueAsync(KeyOffsetYmm, Math.Clamp(settings.OffsetYmm, -15, 15).ToString());
+        await _settingService.SetValueAsync(KeyOffsetXmm, Math.Clamp(settings.OffsetXmm, -15f, 15f).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await _settingService.SetValueAsync(KeyOffsetYmm, Math.Clamp(settings.OffsetYmm, -15f, 15f).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

@@ -299,10 +299,10 @@ public sealed class BarcodePrintDialog : Form
         _numHeightMm = new NumericUpDown { Width = 58, Minimum = 15, Maximum = 120, Value = 25, Margin = new Padding(0, 2, 12, 2) };
         row3Flow.Controls.Add(_numHeightMm);
         row3Flow.Controls.Add(new Label { Text = "Offset X:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
-        _numOffsetXmm = new NumericUpDown { Width = 52, Minimum = -15, Maximum = 15, Value = 0, Margin = new Padding(0, 2, 10, 2) };
+        _numOffsetXmm = new NumericUpDown { Width = 58, DecimalPlaces = 1, Increment = 0.5M, Minimum = -15.0M, Maximum = 15.0M, Value = 0.0M, Margin = new Padding(0, 2, 10, 2) };
         row3Flow.Controls.Add(_numOffsetXmm);
         row3Flow.Controls.Add(new Label { Text = "Offset Y:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
-        _numOffsetYmm = new NumericUpDown { Width = 52, Minimum = -15, Maximum = 15, Value = 0, Margin = new Padding(0, 2, 0, 2) };
+        _numOffsetYmm = new NumericUpDown { Width = 58, DecimalPlaces = 1, Increment = 0.5M, Minimum = -15.0M, Maximum = 15.0M, Value = 0.0M, Margin = new Padding(0, 2, 0, 2) };
         row3Flow.Controls.Add(_numOffsetYmm);
 
         _numWidthMm.ValueChanged += (_, __) => RefreshPreview();
@@ -537,8 +537,8 @@ public sealed class BarcodePrintDialog : Form
 
             _numWidthMm.Value = Math.Clamp(_settings.WidthMm, 20, 150);
             _numHeightMm.Value = Math.Clamp(_settings.HeightMm, 15, 120);
-            _numOffsetXmm.Value = Math.Clamp(_settings.OffsetXmm, -15, 15);
-            _numOffsetYmm.Value = Math.Clamp(_settings.OffsetYmm, -15, 15);
+            _numOffsetXmm.Value = (decimal)Math.Clamp(_settings.OffsetXmm, -15f, 15f);
+            _numOffsetYmm.Value = (decimal)Math.Clamp(_settings.OffsetYmm, -15f, 15f);
             _numProductFontSize.Value = (decimal)Math.Clamp(_settings.ProductFontSize, 4.5f, 16.0f);
             _numPriceFontSize.Value = (decimal)Math.Clamp(_settings.PriceFontSize, 4.5f, 16.0f);
             _numCodeSizePercent.Value = Math.Clamp(_settings.CodeSizePercent, 40, 100);
@@ -701,8 +701,8 @@ public sealed class BarcodePrintDialog : Form
                 ProductFontSize = (float)_numProductFontSize.Value,
                 PriceFontSize = (float)_numPriceFontSize.Value,
                 CodeSizePercent = (int)_numCodeSizePercent.Value,
-                OffsetXmm = (int)_numOffsetXmm.Value,
-                OffsetYmm = (int)_numOffsetYmm.Value
+                OffsetXmm = (float)_numOffsetXmm.Value,
+                OffsetYmm = (float)_numOffsetYmm.Value
             },
             Items = _items
         };
