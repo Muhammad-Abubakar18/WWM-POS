@@ -28,6 +28,8 @@ public partial class BillingForm : Form
     private TextBox _txtSearch = null!;
     private System.Windows.Forms.Timer _searchDebounceTimer = null!;
     private TextBox _txtBarcode = null!;
+    private readonly System.Text.StringBuilder _scannerBuffer = new();
+    private long _lastScannerKeyTick;
     private CheckBox _chkCustomerMode = null!;
 
     private Label _lblCartHeader = null!;
@@ -150,15 +152,21 @@ public partial class BillingForm : Form
         var pnlBc = AppTheme.WrapInputPanel(_txtBarcode, "||| Barcode...");
         pnlBc.Width = 150;
         pnlBc.Margin = new Padding(0, 2, 12, 0);
-        _txtBarcode.KeyDown += (s, e) =>
+        _txtBarcode.KeyDown += async (s, e) =>
         {
-            if (e.KeyCode == Keys.Enter)
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Tab)
             {
-                ProcessBarcode(_txtBarcode.Text);
+                var scanned = _txtBarcode.Text;
                 _txtBarcode.Clear();
                 e.SuppressKeyPress = true;
+                e.Handled = true;
+                await ProcessBarcodeAsync(scanned);
+                _txtBarcode.Focus();
             }
         };
+
+        this.Shown += (_, __) => _txtBarcode?.Focus();
+        this.VisibleChanged += (_, __) => { if (this.Visible) _txtBarcode?.Focus(); };
 
         // Customer Mode Checkbox: When checked, hides product prices from the catalogue tiles
         _chkCustomerMode = new CheckBox
@@ -964,9 +972,9 @@ public partial class BillingForm : Form
         }
     }
 
-    private void AddToCart(ProductDto product)
+    private void AddToCart(ProductDto product, bool fromBarcodeScan = false)
     {
-        bool isCustomerMode = _chkCustomerMode?.Checked ?? false;
+        bool isCustomerMode = !fromBarcodeScan && (_chkCustomerMode?.Checked ?? false);
 
         // Check if this product has Color/Size variants defined!
         var activeVariants = product.Variants?.Where(v => v.IsActive).ToList();
@@ -1085,9 +1093,9 @@ public partial class BillingForm : Form
         }
     }
 
-    private void AddSpecificVariantToCart(ProductDto product, ProductVariantDto variant)
+    private void AddSpecificVariantToCart(ProductDto product, ProductVariantDto variant, bool fromBarcodeScan = false)
     {
-        bool isCustomerMode = _chkCustomerMode?.Checked ?? false;
+        bool isCustomerMode = !fromBarcodeScan && (_chkCustomerMode?.Checked ?? false);
 
         if (variant.CurrentStock <= 0)
         {
@@ -1132,33 +1140,112 @@ public partial class BillingForm : Form
         UpdateCartGrid();
     }
 
-    private void ProcessBarcode(string barcode)
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.F4 || keyData == (Keys.Control | Keys.O))
+        {
+            OpenAddOutsourceItemDialog();
+            return true;
+        }
+
+        // Global hardware barcode/QR scanner capture when focus is not in another text input
+        bool isEditingText = ActiveControl is TextBoxBase
+            || ActiveControl is ComboBox
+            || ActiveControl is NumericUpDown
+            || ActiveControl is DataGridViewTextBoxEditingControl;
+
+        if (!isEditingText)
+        {
+            long now = Environment.TickCount64;
+            if (keyData == Keys.Enter || keyData == Keys.Tab)
+            {
+                if (_scannerBuffer.Length >= 3 && (now - _lastScannerKeyTick) < 250)
+                {
+                    string code = _scannerBuffer.ToString();
+                    _scannerBuffer.Clear();
+                    _ = ProcessBarcodeAsync(code);
+                    _txtBarcode?.Focus();
+                    return true;
+                }
+                _scannerBuffer.Clear();
+            }
+            else
+            {
+                char ch = KeyDataToChar(keyData);
+                if (ch != '\0')
+                {
+                    if (now - _lastScannerKeyTick > 80)
+                        _scannerBuffer.Clear();
+
+                    _scannerBuffer.Append(ch);
+                    _lastScannerKeyTick = now;
+                }
+            }
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private static char KeyDataToChar(Keys keyData)
+    {
+        Keys key = keyData & Keys.KeyCode;
+        bool shift = (keyData & Keys.Shift) == Keys.Shift;
+
+        if (key >= Keys.A && key <= Keys.Z)
+            return shift ? (char)key : char.ToLowerInvariant((char)key);
+        if (key >= Keys.D0 && key <= Keys.D9)
+            return (char)('0' + (key - Keys.D0));
+        if (key >= Keys.NumPad0 && key <= Keys.NumPad9)
+            return (char)('0' + (key - Keys.NumPad0));
+        if (key == Keys.OemMinus || key == Keys.Subtract)
+            return shift ? '_' : '-';
+        if (key == Keys.OemPeriod || key == Keys.Decimal)
+            return '.';
+        if (key == Keys.Space)
+            return ' ';
+
+        return '\0';
+    }
+
+    private async Task ProcessBarcodeAsync(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode)) return;
 
         var clean = barcode.Trim();
 
-        // 1. Check if matches a specific variant barcode/SKU
+        // 1. Check if matches a specific variant barcode/SKU in loaded catalog
         foreach (var p in _allProducts)
         {
             var vMatch = p.Variants?.FirstOrDefault(v => v.IsActive && string.Equals(v.Sku, clean, StringComparison.OrdinalIgnoreCase));
             if (vMatch != null)
             {
-                AddSpecificVariantToCart(p, vMatch);
+                AddSpecificVariantToCart(p, vMatch, fromBarcodeScan: true);
                 return;
             }
         }
 
-        // 2. Check if matches main product barcode
+        // 2. Check if matches main product barcode in loaded catalog
         var product = _allProducts.FirstOrDefault(p => string.Equals(p.Barcode, clean, StringComparison.OrdinalIgnoreCase));
         if (product != null)
         {
-            AddToCart(product);
+            AddToCart(product, fromBarcodeScan: true);
+            return;
         }
-        else
+
+        // 3. Fallback: query database directly (handles newly added products not yet refreshed in cache)
+        var dbProduct = await _productService.GetByBarcodeAsync(clean);
+        if (dbProduct != null)
         {
-            UIHelper.ShowWarning($"No product or variant found with barcode: '{barcode}'.");
+            _allProducts.Add(dbProduct);
+            var vMatch = dbProduct.Variants?.FirstOrDefault(v => v.IsActive && string.Equals(v.Sku, clean, StringComparison.OrdinalIgnoreCase));
+            if (vMatch != null)
+                AddSpecificVariantToCart(dbProduct, vMatch, fromBarcodeScan: true);
+            else
+                AddToCart(dbProduct, fromBarcodeScan: true);
+            return;
         }
+
+        UIHelper.ShowWarning($"No product or variant found with barcode: '{barcode}'.");
     }
 
     private void UpdateCartGrid()
@@ -1894,16 +1981,6 @@ public partial class BillingForm : Form
             UpdateCartGrid();
             CalculateTotals();
         }
-    }
-
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    {
-        if (keyData == Keys.F4 || keyData == (Keys.Control | Keys.O))
-        {
-            OpenAddOutsourceItemDialog();
-            return true;
-        }
-        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     private class CartItem

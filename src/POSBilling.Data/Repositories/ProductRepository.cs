@@ -11,7 +11,8 @@ public class ProductRepository : Repository<Product>, IProductRepository
     public async Task<Product?> GetByBarcodeAsync(string barcode)
         => await _dbSet.Include(p => p.Category)
                        .Include(p => p.ProductVariants)
-                       .FirstOrDefaultAsync(p => p.Barcode == barcode && p.IsActive);
+                       .FirstOrDefaultAsync(p => p.IsActive &&
+                           (p.Barcode == barcode || p.ProductVariants.Any(v => v.IsActive && v.Sku == barcode)));
 
     public override async Task<Product?> GetByIdAsync(int id)
         => await _dbSet.Include(p => p.Category)
