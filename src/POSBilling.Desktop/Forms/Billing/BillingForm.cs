@@ -28,8 +28,7 @@ public partial class BillingForm : Form
     private TextBox _txtSearch = null!;
     private System.Windows.Forms.Timer _searchDebounceTimer = null!;
     private TextBox _txtBarcode = null!;
-    private readonly System.Text.StringBuilder _scannerBuffer = new();
-    private long _lastScannerKeyTick;
+    private BarcodeScannerMessageFilter? _scannerFilter;
     private CheckBox _chkCustomerMode = null!;
 
     private Label _lblCartHeader = null!;
@@ -77,6 +76,16 @@ public partial class BillingForm : Form
         _saleService = serviceProvider.GetRequiredService<ISaleService>();
 
         InitializeComponent();
+        _scannerFilter = new BarcodeScannerMessageFilter(this);
+        Application.AddMessageFilter(_scannerFilter);
+        Disposed += (_, __) =>
+        {
+            if (_scannerFilter != null)
+            {
+                Application.RemoveMessageFilter(_scannerFilter);
+                _scannerFilter = null;
+            }
+        };
         _isInitializing = false;
     }
 
@@ -165,8 +174,8 @@ public partial class BillingForm : Form
             }
         };
 
-        this.Shown += (_, __) => _txtBarcode?.Focus();
-        this.VisibleChanged += (_, __) => { if (this.Visible) _txtBarcode?.Focus(); };
+        this.Load += (_, __) => FocusBarcodeBox();
+        this.VisibleChanged += (_, __) => { if (this.Visible) FocusBarcodeBox(); };
 
         // Customer Mode Checkbox: When checked, hides product prices from the catalogue tiles
         _chkCustomerMode = new CheckBox
@@ -1140,6 +1149,16 @@ public partial class BillingForm : Form
         UpdateCartGrid();
     }
 
+    private void FocusBarcodeBox()
+    {
+        if (IsDisposed || !IsHandleCreated) return;
+        BeginInvoke(() =>
+        {
+            if (!IsDisposed && Visible && _txtBarcode != null && !_txtBarcode.IsDisposed)
+                _txtBarcode.Focus();
+        });
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (keyData == Keys.F4 || keyData == (Keys.Control | Keys.O))
@@ -1147,64 +1166,83 @@ public partial class BillingForm : Form
             OpenAddOutsourceItemDialog();
             return true;
         }
-
-        // Global hardware barcode/QR scanner capture when focus is not in another text input
-        bool isEditingText = ActiveControl is TextBoxBase
-            || ActiveControl is ComboBox
-            || ActiveControl is NumericUpDown
-            || ActiveControl is DataGridViewTextBoxEditingControl;
-
-        if (!isEditingText)
-        {
-            long now = Environment.TickCount64;
-            if (keyData == Keys.Enter || keyData == Keys.Tab)
-            {
-                if (_scannerBuffer.Length >= 3 && (now - _lastScannerKeyTick) < 250)
-                {
-                    string code = _scannerBuffer.ToString();
-                    _scannerBuffer.Clear();
-                    _ = ProcessBarcodeAsync(code);
-                    _txtBarcode?.Focus();
-                    return true;
-                }
-                _scannerBuffer.Clear();
-            }
-            else
-            {
-                char ch = KeyDataToChar(keyData);
-                if (ch != '\0')
-                {
-                    if (now - _lastScannerKeyTick > 80)
-                        _scannerBuffer.Clear();
-
-                    _scannerBuffer.Append(ch);
-                    _lastScannerKeyTick = now;
-                }
-            }
-        }
-
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
-    private static char KeyDataToChar(Keys keyData)
+    private sealed class BarcodeScannerMessageFilter : IMessageFilter
     {
-        Keys key = keyData & Keys.KeyCode;
-        bool shift = (keyData & Keys.Shift) == Keys.Shift;
+        private const int WM_KEYDOWN = 0x0100;
+        private const int WM_CHAR = 0x0102;
 
-        if (key >= Keys.A && key <= Keys.Z)
-            return shift ? (char)key : char.ToLowerInvariant((char)key);
-        if (key >= Keys.D0 && key <= Keys.D9)
-            return (char)('0' + (key - Keys.D0));
-        if (key >= Keys.NumPad0 && key <= Keys.NumPad9)
-            return (char)('0' + (key - Keys.NumPad0));
-        if (key == Keys.OemMinus || key == Keys.Subtract)
-            return shift ? '_' : '-';
-        if (key == Keys.OemPeriod || key == Keys.Decimal)
-            return '.';
-        if (key == Keys.Space)
-            return ' ';
+        private readonly BillingForm _owner;
+        private readonly System.Text.StringBuilder _buffer = new();
+        private long _lastTick;
 
-        return '\0';
+        public BarcodeScannerMessageFilter(BillingForm owner)
+        {
+            _owner = owner;
+        }
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (_owner.IsDisposed || !_owner.Visible)
+                return false;
+
+            // Only intercept when the host window (MainForm) is the active foreground form
+            var hostForm = _owner.FindForm();
+            if (hostForm == null || Form.ActiveForm != hostForm)
+                return false;
+
+            // Let explicit text inputs (including _txtBarcode itself) handle their own typing
+            var active = hostForm.ActiveControl;
+            while (active is ContainerControl cc && cc.ActiveControl != null && cc.ActiveControl != active)
+            {
+                active = cc.ActiveControl;
+            }
+
+            if (active is TextBoxBase || active is ComboBox || active is NumericUpDown || active is DataGridViewTextBoxEditingControl)
+            {
+                _buffer.Clear();
+                return false;
+            }
+
+            long now = Environment.TickCount64;
+
+            if (m.Msg == WM_CHAR)
+            {
+                char ch = (char)m.WParam.ToInt32();
+                if (ch >= ' ' && !char.IsControl(ch))
+                {
+                    if (now - _lastTick > 120)
+                        _buffer.Clear();
+
+                    _buffer.Append(ch);
+                    _lastTick = now;
+                    return true;
+                }
+            }
+            else if (m.Msg == WM_KEYDOWN)
+            {
+                var key = (Keys)(m.WParam.ToInt32() & 0xFFFF);
+                if (key == Keys.Enter || key == Keys.Tab)
+                {
+                    if (_buffer.Length >= 3 && (now - _lastTick) < 300)
+                    {
+                        string scanned = _buffer.ToString();
+                        _buffer.Clear();
+                        _owner.BeginInvoke(async () =>
+                        {
+                            await _owner.ProcessBarcodeAsync(scanned);
+                            _owner.FocusBarcodeBox();
+                        });
+                        return true;
+                    }
+                    _buffer.Clear();
+                }
+            }
+
+            return false;
+        }
     }
 
     private async Task ProcessBarcodeAsync(string barcode)
