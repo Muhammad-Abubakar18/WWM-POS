@@ -24,6 +24,8 @@ public sealed class BarcodePrintDialog : Form
     private ComboBox _cmbPrinter = null!;
     private NumericUpDown _numWidthMm = null!;
     private NumericUpDown _numHeightMm = null!;
+    private NumericUpDown _numOffsetXmm = null!;
+    private NumericUpDown _numOffsetYmm = null!;
     private NumericUpDown _numProductFontSize = null!;
     private NumericUpDown _numPriceFontSize = null!;
     private NumericUpDown _numCodeSizePercent = null!;
@@ -214,25 +216,30 @@ public sealed class BarcodePrintDialog : Form
         // Options GroupBox using compact TableLayoutPanel (zero horizontal overflow at any DPI)
         var grpOptions = new GroupBox
         {
-            Text = "Label Format & Printer",
-            Dock = DockStyle.Top,
+            Text = "Label Format && Printer",
+            Dock = DockStyle.Fill,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ForeColor = AppTheme.TextPrimary,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(10, 8, 10, 10),
-            Margin = new Padding(0, 0, 0, 6)
+            Padding = new Padding(10, 6, 10, 8),
+            Margin = new Padding(0, 0, 0, 8)
         };
 
         var optionsTable = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
+            Dock = DockStyle.Fill,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 4
+            RowCount = 4,
+            Margin = new Padding(0)
         };
         optionsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         // Row 0: Code Type + Store/Price toggles
         var row1Flow = new FlowLayoutPanel
@@ -298,11 +305,19 @@ public sealed class BarcodePrintDialog : Form
         _numWidthMm = new NumericUpDown { Width = 58, Minimum = 20, Maximum = 150, Value = 50, Margin = new Padding(0, 2, 12, 2) };
         row3Flow.Controls.Add(_numWidthMm);
         row3Flow.Controls.Add(new Label { Text = "Height (mm):", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
-        _numHeightMm = new NumericUpDown { Width = 58, Minimum = 15, Maximum = 120, Value = 25, Margin = new Padding(0, 2, 0, 2) };
+        _numHeightMm = new NumericUpDown { Width = 58, Minimum = 15, Maximum = 120, Value = 25, Margin = new Padding(0, 2, 12, 2) };
         row3Flow.Controls.Add(_numHeightMm);
+        row3Flow.Controls.Add(new Label { Text = "Offset X:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
+        _numOffsetXmm = new NumericUpDown { Width = 52, Minimum = -15, Maximum = 15, Value = 0, Margin = new Padding(0, 2, 10, 2) };
+        row3Flow.Controls.Add(_numOffsetXmm);
+        row3Flow.Controls.Add(new Label { Text = "Offset Y:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 5, 4, 0) });
+        _numOffsetYmm = new NumericUpDown { Width = 52, Minimum = -15, Maximum = 15, Value = 0, Margin = new Padding(0, 2, 0, 2) };
+        row3Flow.Controls.Add(_numOffsetYmm);
 
         _numWidthMm.ValueChanged += (_, __) => RefreshPreview();
         _numHeightMm.ValueChanged += (_, __) => RefreshPreview();
+        _numOffsetXmm.ValueChanged += (_, __) => RefreshPreview();
+        _numOffsetYmm.ValueChanged += (_, __) => RefreshPreview();
 
         // Row 3: Font sizes & QR/Bar Size %
         var row4Flow = new FlowLayoutPanel
@@ -374,7 +389,7 @@ public sealed class BarcodePrintDialog : Form
         // Toolbar (compact labels so all 4 buttons fit cleanly side-by-side)
         var toolbar = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top,
+            Dock = DockStyle.Fill,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = true,
@@ -399,6 +414,7 @@ public sealed class BarcodePrintDialog : Form
         _gridItems = new DataGridView
         {
             Dock = DockStyle.Fill,
+            MinimumSize = new Size(0, 160),
             BackgroundColor = AppTheme.BackgroundPanel,
             ForeColor = AppTheme.TextPrimary,
             GridColor = AppTheme.BorderDefault,
@@ -531,6 +547,8 @@ public sealed class BarcodePrintDialog : Form
 
             _numWidthMm.Value = Math.Clamp(_settings.WidthMm, 20, 150);
             _numHeightMm.Value = Math.Clamp(_settings.HeightMm, 15, 120);
+            _numOffsetXmm.Value = Math.Clamp(_settings.OffsetXmm, -15, 15);
+            _numOffsetYmm.Value = Math.Clamp(_settings.OffsetYmm, -15, 15);
             _numProductFontSize.Value = (decimal)Math.Clamp(_settings.ProductFontSize, 4.5f, 16.0f);
             _numPriceFontSize.Value = (decimal)Math.Clamp(_settings.PriceFontSize, 4.5f, 16.0f);
             _numCodeSizePercent.Value = Math.Clamp(_settings.CodeSizePercent, 40, 100);
@@ -692,7 +710,9 @@ public sealed class BarcodePrintDialog : Form
                 ShowPrice = _chkShowPrice.Checked,
                 ProductFontSize = (float)_numProductFontSize.Value,
                 PriceFontSize = (float)_numPriceFontSize.Value,
-                CodeSizePercent = (int)_numCodeSizePercent.Value
+                CodeSizePercent = (int)_numCodeSizePercent.Value,
+                OffsetXmm = (int)_numOffsetXmm.Value,
+                OffsetYmm = (int)_numOffsetYmm.Value
             },
             Items = _items
         };

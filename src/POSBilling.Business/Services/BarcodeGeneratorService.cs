@@ -30,6 +30,8 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
     public const string KeyProductFontSize = "LabelProductFontSize";
     public const string KeyPriceFontSize = "LabelPriceFontSize";
     public const string KeyCodeSizePercent = "LabelCodeSizePercent";
+    public const string KeyOffsetXmm = "LabelOffsetXmm";
+    public const string KeyOffsetYmm = "LabelOffsetYmm";
 
     public BarcodeGeneratorService(POSBillingDbContext context, ISettingService settingService)
     {
@@ -147,6 +149,14 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
         if (all.TryGetValue(KeyCodeSizePercent, out var cspStr) && int.TryParse(cspStr, out var parsedCsp))
             codeSizePercent = Math.Clamp(parsedCsp, 40, 100);
 
+        int offsetXmm = 0;
+        if (all.TryGetValue(KeyOffsetXmm, out var oxStr) && int.TryParse(oxStr, out var parsedOx))
+            offsetXmm = Math.Clamp(parsedOx, -15, 15);
+
+        int offsetYmm = 0;
+        if (all.TryGetValue(KeyOffsetYmm, out var oyStr) && int.TryParse(oyStr, out var parsedOy))
+            offsetYmm = Math.Clamp(parsedOy, -15, 15);
+
         all.TryGetValue(KeyPrinterName, out var printerName);
 
         return new LabelSettingsDto
@@ -159,7 +169,9 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
             ShowPrice = showPrice,
             ProductFontSize = productFontSize,
             PriceFontSize = priceFontSize,
-            CodeSizePercent = codeSizePercent
+            CodeSizePercent = codeSizePercent,
+            OffsetXmm = offsetXmm,
+            OffsetYmm = offsetYmm
         };
     }
 
@@ -179,5 +191,7 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
         await _settingService.SetValueAsync(KeyProductFontSize, Math.Clamp(settings.ProductFontSize, 4.5f, 16.0f).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _settingService.SetValueAsync(KeyPriceFontSize, Math.Clamp(settings.PriceFontSize, 4.5f, 16.0f).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _settingService.SetValueAsync(KeyCodeSizePercent, Math.Clamp(settings.CodeSizePercent, 40, 100).ToString());
+        await _settingService.SetValueAsync(KeyOffsetXmm, Math.Clamp(settings.OffsetXmm, -15, 15).ToString());
+        await _settingService.SetValueAsync(KeyOffsetYmm, Math.Clamp(settings.OffsetYmm, -15, 15).ToString());
     }
 }

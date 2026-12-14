@@ -53,6 +53,13 @@ public class LabelPrinter
         _currentIndex = 0;
         using var pd = CreatePrintDocument();
 
+        if (!pd.PrinterSettings.IsValid)
+        {
+            MessageBox.Show($"Selected printer '{pd.PrinterSettings.PrinterName}' is not valid or unavailable.",
+                "Print Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
         if (preview)
         {
             using var previewDialog = new PrintPreviewDialog
@@ -114,11 +121,25 @@ public class LabelPrinter
         int widthHundredths = MmToHundredthsOfInch(_request.Settings.WidthMm);
         int heightHundredths = MmToHundredthsOfInch(_request.Settings.HeightMm);
 
-        var paperSize = new PaperSize("POSLabel", widthHundredths, heightHundredths);
-        pd.DefaultPageSettings.PaperSize = paperSize;
-        pd.DefaultPageSettings.Margins = new Margins(4, 4, 3, 3);
-        pd.PrinterSettings.DefaultPageSettings.PaperSize = paperSize;
-        pd.PrinterSettings.DefaultPageSettings.Margins = new Margins(4, 4, 3, 3);
+        // Match an existing driver PaperSize if one is within ~3mm (12 hundredths of an inch)
+        // because some 80c / thermal drivers reject arbitrary custom PaperSize objects.
+        PaperSize? matchedPaper = null;
+        try
+        {
+            foreach (PaperSize ps in pd.PrinterSettings.PaperSizes)
+            {
+                if (Math.Abs(ps.Width - widthHundredths) <= 12 && Math.Abs(ps.Height - heightHundredths) <= 12)
+                {
+                    matchedPaper = ps;
+                    break;
+                }
+            }
+        }
+        catch { /* Some drivers throw when enumerating PaperSizes */ }
+
+        pd.OriginAtMargins = false;
+        pd.DefaultPageSettings.Margins = new Margins(2, 2, 2, 2);
+        pd.DefaultPageSettings.PaperSize = matchedPaper ?? new PaperSize("Custom", widthHundredths, heightHundredths);
 
         pd.PrintPage += Pd_PrintPage;
         return pd;
@@ -133,9 +154,14 @@ public class LabelPrinter
         }
 
         var item = _expandedQueue[_currentIndex];
-        float w = e.MarginBounds.Width > 0 ? e.MarginBounds.Width : MmToHundredthsOfInch(_request.Settings.WidthMm) - 8;
-        float h = e.MarginBounds.Height > 0 ? e.MarginBounds.Height : MmToHundredthsOfInch(_request.Settings.HeightMm) - 6;
-        var bounds = new RectangleF(e.MarginBounds.Left, e.MarginBounds.Top, w, h);
+
+        // Always draw strictly within the configured sticker dimensions (mm),
+        // keeping a ~2mm safety margin at top/bottom for die-cut sticker gaps.
+        float wUnits = MmToHundredthsOfInch(_request.Settings.WidthMm);
+        float hUnits = MmToHundredthsOfInch(_request.Settings.HeightMm);
+        float offX = MmToHundredthsOfInchSigned(_request.Settings.OffsetXmm);
+        float offY = MmToHundredthsOfInchSigned(_request.Settings.OffsetYmm);
+        var bounds = new RectangleF(4f + offX, 2f + offY, Math.Max(40f, wUnits - 8f), Math.Max(30f, hUnits - 8f));
 
         DrawLabel(e.Graphics, item, bounds);
 
@@ -319,5 +345,10 @@ public class LabelPrinter
     private static int MmToHundredthsOfInch(int mm)
     {
         return Math.Max(40, (int)Math.Round((mm / 25.4) * 100.0));
+    }
+
+    private static float MmToHundredthsOfInchSigned(int mm)
+    {
+        return (float)((mm / 25.4) * 100.0);
     }
 }
