@@ -141,8 +141,10 @@ public sealed class InventoryHistoryForm : Form
             ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
             ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = AppTheme.BackgroundDark,
-                ForeColor = AppTheme.TextPrimary,
+                BackColor = AppTheme.NavyPrimary,
+                ForeColor = Color.White,
+                SelectionBackColor = AppTheme.NavyPrimary,
+                SelectionForeColor = Color.White,
                 Font = AppTheme.FontBodyBold,
                 Alignment = DataGridViewContentAlignment.MiddleLeft,
                 Padding = new Padding(6, 0, 6, 0)

@@ -590,8 +590,10 @@ public sealed class ProductEditForm : Form
 
         _gridVariants.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
         {
-            BackColor = AppTheme.BackgroundDark,
-            ForeColor = AppTheme.TextPrimary,
+            BackColor = AppTheme.NavyPrimary,
+            ForeColor = Color.White,
+                SelectionBackColor = AppTheme.NavyPrimary,
+                SelectionForeColor = Color.White,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
             Alignment = DataGridViewContentAlignment.MiddleLeft,
             Padding = new Padding(8, 0, 0, 0)

@@ -348,8 +348,10 @@ public sealed class CustomerLedgerForm : Form
             },
             ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = AppTheme.BackgroundPanel,
-                ForeColor = AppTheme.TextSecondary,
+                BackColor = AppTheme.NavyPrimary,
+                ForeColor = Color.White,
+                SelectionBackColor = AppTheme.NavyPrimary,
+                SelectionForeColor = Color.White,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Padding = new Padding(6, 0, 6, 0)
             }

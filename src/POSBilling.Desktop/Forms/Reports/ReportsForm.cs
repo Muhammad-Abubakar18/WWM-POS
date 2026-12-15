@@ -588,11 +588,11 @@ public sealed class ReportsForm : Form
             ColumnHeadersHeight = 40,
             ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = AppTheme.BackgroundPanel,
-                ForeColor = AppTheme.TextPrimary,
+                BackColor = AppTheme.NavyPrimary,
+                ForeColor = Color.White,
                 Font = AppTheme.FontBodyBold,
                 Alignment = DataGridViewContentAlignment.MiddleLeft,
-                SelectionBackColor = AppTheme.BackgroundPanel
+                SelectionBackColor = AppTheme.NavyPrimary
             },
             DefaultCellStyle = new DataGridViewCellStyle
             {
@@ -1030,8 +1030,10 @@ public sealed class ReportsForm : Form
             ColumnHeadersHeight = 35,
             ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = AppTheme.BackgroundDark,
-                ForeColor = AppTheme.TextPrimary,
+                BackColor = AppTheme.NavyPrimary,
+                ForeColor = Color.White,
+                SelectionBackColor = AppTheme.NavyPrimary,
+                SelectionForeColor = Color.White,
                 Font = AppTheme.FontBodyBold
             },
             DefaultCellStyle = new DataGridViewCellStyle
