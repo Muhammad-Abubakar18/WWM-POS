@@ -218,20 +218,32 @@ public static class DbSeeder
             });
         }
 
-        // Seed default sport shop categories
-        if (!await context.Categories.AnyAsync())
+        // Ensure Men's Wear categories exist (both fresh and existing databases)
+        var mensWearCategories = new[]
         {
-            context.Categories.AddRange(
-                new Category { Name = "Cricket Equipment",        Description = "Bats, balls, pads, gloves, and protective gear" },
-                new Category { Name = "Football / Soccer",        Description = "Footballs, boots, shin guards, and jerseys" },
-                new Category { Name = "Basketball",               Description = "Basketballs, hoops, jerseys, and footwear" },
-                new Category { Name = "Badminton",                Description = "Rackets, shuttlecocks, nets, and bags" },
-                new Category { Name = "Sports Footwear",          Description = "Running, training, and sports-specific shoes" },
-                new Category { Name = "Sports Apparel / Clothing",Description = "Jerseys, shorts, tracksuits, and sportswear" },
-                new Category { Name = "Fitness & Gym Equipment",  Description = "Dumbbells, resistance bands, yoga mats, and gym gear" },
-                new Category { Name = "Swimming",                 Description = "Swimwear, goggles, caps, and swim accessories" },
-                new Category { Name = "Accessories & Bags",       Description = "Sports bags, water bottles, caps, and accessories" }
-            );
+            new Category { Name = "Jackets",               Description = "Men's jackets, winter coats, and outerwear" },
+            new Category { Name = "Casual Shirts",         Description = "Men's casual shirts and button-downs" },
+            new Category { Name = "Formal Shirts",         Description = "Men's formal dress shirts" },
+            new Category { Name = "Polo Shirts",           Description = "Men's polo and collared t-shirts" },
+            new Category { Name = "Shoes",                 Description = "Men's formal, casual, and sports footwear" },
+            new Category { Name = "T-Shirts",              Description = "Men's round-neck and graphic t-shirts" },
+            new Category { Name = "Trousers & Jeans",      Description = "Men's chinos, dress pants, and denim jeans" },
+            new Category { Name = "Hoodies & Sweatshirts", Description = "Men's hoodies, pullovers, and fleece wear" },
+            new Category { Name = "Accessories",           Description = "Belts, wallets, caps, socks, and men's accessories" }
+        };
+
+        var existingCategoryNames = (await context.Categories
+            .Select(c => c.Name)
+            .ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var cat in mensWearCategories)
+        {
+            if (!existingCategoryNames.Contains(cat.Name))
+            {
+                context.Categories.Add(cat);
+                existingCategoryNames.Add(cat.Name);
+            }
         }
 
         // Seed default brands
@@ -257,20 +269,37 @@ public static class DbSeeder
         try { await context.Database.ExecuteSqlRawAsync("CREATE TABLE IF NOT EXISTS UnitsOfMeasure (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Symbol TEXT NULL, Description TEXT NULL, IsActive INTEGER NOT NULL DEFAULT 1, CreatedAt TEXT NOT NULL);"); } catch {}
         try { await context.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS IX_UnitsOfMeasure_Name ON UnitsOfMeasure (Name);"); } catch {}
 
-        // Seed default units of measurement (Pcs, Kg, Ft, g, m, Box, Dozen, Pair, Liter)
-        if (!await context.UnitsOfMeasure.AnyAsync())
+        // Ensure only Pieces (Pcs) and Pair (Pair) are active units of measurement
+        var existingUnits = await context.UnitsOfMeasure.ToListAsync();
+        bool hasPcs = false;
+        bool hasPair = false;
+
+        foreach (var u in existingUnits)
         {
-            context.UnitsOfMeasure.AddRange(
-                new UnitOfMeasure { Name = "Pieces",     Symbol = "Pcs",  Description = "Count / individual items (e.g. Bats, balls, shirts)" },
-                new UnitOfMeasure { Name = "Kilogram",   Symbol = "Kg",   Description = "Weight measurement (e.g. Gym plates, dumbbells, bulk items)" },
-                new UnitOfMeasure { Name = "Foot",       Symbol = "Ft",   Description = "Length measurement in feet (e.g. Ropes, grips, turf)" },
-                new UnitOfMeasure { Name = "Gram",       Symbol = "g",    Description = "Weight measurement in grams (e.g. Supplements, string)" },
-                new UnitOfMeasure { Name = "Meter",      Symbol = "m",    Description = "Length measurement in meters (e.g. Netting, cables)" },
-                new UnitOfMeasure { Name = "Box",        Symbol = "Box",  Description = "Box packs (e.g. Shuttlecocks box, balls pack)" },
-                new UnitOfMeasure { Name = "Dozen",      Symbol = "Doz",  Description = "12 units package" },
-                new UnitOfMeasure { Name = "Pair",       Symbol = "Pair", Description = "Pair items (e.g. Shoes, gloves, socks)" },
-                new UnitOfMeasure { Name = "Liter",      Symbol = "L",    Description = "Liquid volume (e.g. Energy drinks, maintenance oils)" }
-            );
+            var sym = (u.Symbol ?? u.Name).Trim();
+            if (string.Equals(sym, "Pcs", StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, "Pieces", StringComparison.OrdinalIgnoreCase))
+            {
+                u.IsActive = true;
+                hasPcs = true;
+            }
+            else if (string.Equals(sym, "Pair", StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, "Pair", StringComparison.OrdinalIgnoreCase))
+            {
+                u.IsActive = true;
+                hasPair = true;
+            }
+            else
+            {
+                u.IsActive = false;
+            }
+        }
+
+        if (!hasPcs)
+        {
+            context.UnitsOfMeasure.Add(new UnitOfMeasure { Name = "Pieces", Symbol = "Pcs", Description = "Individual items (e.g. Jackets, shirts, polos)", IsActive = true });
+        }
+        if (!hasPair)
+        {
+            context.UnitsOfMeasure.Add(new UnitOfMeasure { Name = "Pair", Symbol = "Pair", Description = "Pair items (e.g. Shoes, socks, gloves)", IsActive = true });
         }
 
         // Seed default settings

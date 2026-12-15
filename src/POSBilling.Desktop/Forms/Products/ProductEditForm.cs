@@ -347,7 +347,7 @@ public sealed class ProductEditForm : Form
         tblPricing.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
         tblPricing.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
 
-        tblPricing.Controls.Add(CreateField("Unit of Measurement (Kg, Ft, Pcs) *", _cmbUnit), 0, 0);
+        tblPricing.Controls.Add(CreateField("Unit of Measurement (Pcs / Pair) *", _cmbUnit), 0, 0);
         tblPricing.Controls.Add(CreateFieldWithLabel("Selling Price (Retail / Base Unit) *", _txtSellingPrice, out _lblSellingPrice), 1, 0);
         tblPricing.Controls.Add(CreateFieldWithLabel("Purchase Cost (Cost per Unit)", _txtPurchasePrice, out _lblPurchasePrice), 2, 0);
 
@@ -1193,7 +1193,7 @@ public sealed class ProductEditForm : Form
             }
             if (unitList.Count == 0)
             {
-                unitList.AddRange(new[] { "Pcs", "Kg", "Ft", "g", "m", "Box", "Doz", "Pair", "L" });
+                unitList.AddRange(new[] { "Pcs", "Pair" });
             }
 
             _cmbUnit.Items.Clear();
