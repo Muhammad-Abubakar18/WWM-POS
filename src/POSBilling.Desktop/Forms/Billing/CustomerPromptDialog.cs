@@ -46,8 +46,8 @@ public sealed class CustomerPromptDialog : Form
     private void InitializeUI()
     {
         Text = _isPendingBill ? "Pending Bill — Customer Information" : "Customer Information (Optional)";
-        AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new Size(520, 520);
+        ClientSize = new Size(580, 520);
+        MinimumSize = new Size(540, 480);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -56,14 +56,18 @@ public sealed class CustomerPromptDialog : Form
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;
 
-        // Top Header
-        var headerPanel = new Panel
+        // Top Header (DPI-safe TableLayoutPanel)
+        var headerPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 70,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(22, 10, 22, 10)
+            Padding = new Padding(22, 12, 22, 12)
         };
+        headerPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         headerPanel.Paint += (s, e) =>
         {
             using var pen = new Pen(AppTheme.BorderDefault, 1f);
@@ -75,8 +79,9 @@ public sealed class CustomerPromptDialog : Form
             Text = _isPendingBill ? "👤 Pending Bill — Customer Details" : "👤 Customer Information (Optional)",
             Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
             ForeColor = _isPendingBill ? AppTheme.AccentWarning : AppTheme.TextPrimary,
-            Location = new Point(20, 10),
-            AutoSize = true
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 0, 0, 3)
         };
 
         var lblSubtitle = new Label
@@ -86,27 +91,44 @@ public sealed class CustomerPromptDialog : Form
                 : "Save customer to record order history & enable WhatsApp follow-up.",
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(22, 40),
-            AutoSize = true
+            AutoSize = true,
+            MaximumSize = new Size(520, 0),
+            UseMnemonic = false,
+            Margin = new Padding(0)
         };
 
-        headerPanel.Controls.Add(lblTitle);
-        headerPanel.Controls.Add(lblSubtitle);
+        headerPanel.Controls.Add(lblTitle, 0, 0);
+        headerPanel.Controls.Add(lblSubtitle, 0, 1);
 
         // Content Area
         var contentPanel = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.BackgroundDark,
-            Padding = new Padding(22, 14, 22, 14)
+            Padding = new Padding(22, 14, 22, 14),
+            AutoScroll = true
         };
 
-        // Total Bill Badge
-        var pnlBillCard = new Panel
+        var formTable = new TableLayoutPanel
         {
-            Location = new Point(22, 82),
-            Size = new Size(476, 44),
-            BackColor = AppTheme.BackgroundCard
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 5,
+            Margin = new Padding(0)
+        };
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+
+        // Total Bill Badge
+        var pnlBillCard = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 44,
+            BackColor = AppTheme.BackgroundCard,
+            Padding = new Padding(14, 10, 14, 8),
+            Margin = new Padding(0, 0, 0, 14),
+            WrapContents = false
         };
         pnlBillCard.Paint += (s, e) =>
         {
@@ -121,8 +143,8 @@ public sealed class CustomerPromptDialog : Form
             Text = "ORDER TOTAL BILL:",
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(12, 14),
-            AutoSize = true
+            AutoSize = true,
+            Margin = new Padding(0, 4, 10, 0)
         };
 
         var lblBillValue = new Label
@@ -130,79 +152,75 @@ public sealed class CustomerPromptDialog : Form
             Text = UIHelper.FormatCurrency(_totalBillAmount),
             Font = new Font("Segoe UI", 12f, FontStyle.Bold),
             ForeColor = AppTheme.AccentPrimary,
-            Location = new Point(140, 10),
-            AutoSize = true
+            AutoSize = true,
+            Margin = new Padding(0)
         };
         pnlBillCard.Controls.Add(lblBillTitle);
         pnlBillCard.Controls.Add(lblBillValue);
 
-        int y = 138;
+        static TableLayoutPanel MakeFieldGroup(string labelText, Control inputCtrl, Color labelColor, Font labelFont, int bottomMargin = 12)
+        {
+            var tbl = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 1,
+                RowCount = 2,
+                Margin = new Padding(0, 0, 0, bottomMargin)
+            };
+            tbl.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tbl.Controls.Add(new Label
+            {
+                Text = labelText,
+                ForeColor = labelColor,
+                Font = labelFont,
+                AutoSize = true,
+                UseMnemonic = false,
+                Margin = new Padding(0, 0, 0, 4)
+            }, 0, 0);
+            inputCtrl.Dock = DockStyle.Top;
+            inputCtrl.Margin = new Padding(0);
+            tbl.Controls.Add(inputCtrl, 0, 1);
+            return tbl;
+        }
 
         // Customer Name
-        var lblName = new Label
-        {
-            Text = _isPendingBill ? "Customer Name *" : "Customer Name (Optional)",
-            ForeColor = AppTheme.TextPrimary,
-            Font = AppTheme.FontBodyBold,
-            AutoSize = true,
-            Location = new Point(22, y)
-        };
-        _txtName = new TextBox { Width = 476, Font = AppTheme.FontBody, Text = _initialName ?? "" };
+        _txtName = new TextBox { Font = AppTheme.FontBody, Text = _initialName ?? "" };
         var pnlName = AppTheme.WrapInputPanel(_txtName, _isPendingBill ? "e.g. Ahmed Khan" : "e.g. Ahmed Khan (Leave blank for Walk-in)");
-        pnlName.Location = new Point(22, y + 20);
-        pnlName.Width = 476;
-
-        y += 66;
 
         // Phone Number
-        var lblPhone = new Label
-        {
-            Text = _isPendingBill ? "WhatsApp / Phone Number *" : "WhatsApp / Phone Number (Optional)",
-            ForeColor = AppTheme.TextPrimary,
-            Font = AppTheme.FontBodyBold,
-            AutoSize = true,
-            Location = new Point(22, y)
-        };
-        _txtPhone = new TextBox { Width = 476, Font = AppTheme.FontBody, Text = _initialPhone ?? "" };
+        _txtPhone = new TextBox { Font = AppTheme.FontBody, Text = _initialPhone ?? "" };
         var pnlPhone = AppTheme.WrapInputPanel(_txtPhone, "e.g. 0300-1234567");
-        pnlPhone.Location = new Point(22, y + 20);
-        pnlPhone.Width = 476;
-
-        y += 66;
 
         // Email (Optional)
-        var lblEmail = new Label { Text = "Email Address (Optional)", ForeColor = AppTheme.TextSecondary, Font = AppTheme.FontSmall, AutoSize = true, Location = new Point(22, y) };
-        _txtEmail = new TextBox { Width = 476, Font = AppTheme.FontBody, Text = _initialEmail ?? "" };
+        _txtEmail = new TextBox { Font = AppTheme.FontBody, Text = _initialEmail ?? "" };
         var pnlEmail = AppTheme.WrapInputPanel(_txtEmail, "e.g. customer@gmail.com");
-        pnlEmail.Location = new Point(22, y + 18);
-        pnlEmail.Width = 476;
-
-        y += 64;
 
         // Address (Optional)
-        var lblAddress = new Label { Text = "Address / City (Optional)", ForeColor = AppTheme.TextSecondary, Font = AppTheme.FontSmall, AutoSize = true, Location = new Point(22, y) };
-        _txtAddress = new TextBox { Width = 476, Font = AppTheme.FontBody, Text = _initialAddress ?? "" };
+        _txtAddress = new TextBox { Font = AppTheme.FontBody, Text = _initialAddress ?? "" };
         var pnlAddress = AppTheme.WrapInputPanel(_txtAddress, "e.g. Peshawar, Pakistan");
-        pnlAddress.Location = new Point(22, y + 18);
-        pnlAddress.Width = 476;
 
-        contentPanel.Controls.AddRange(new Control[]
-        {
-            pnlBillCard,
-            lblName, pnlName,
-            lblPhone, pnlPhone,
-            lblEmail, pnlEmail,
-            lblAddress, pnlAddress
-        });
+        formTable.Controls.Add(pnlBillCard, 0, 0);
+        formTable.Controls.Add(MakeFieldGroup(_isPendingBill ? "Customer Name *" : "Customer Name (Optional)", pnlName, AppTheme.TextPrimary, AppTheme.FontBodyBold), 0, 1);
+        formTable.Controls.Add(MakeFieldGroup(_isPendingBill ? "WhatsApp / Phone Number *" : "WhatsApp / Phone Number (Optional)", pnlPhone, AppTheme.TextPrimary, AppTheme.FontBodyBold), 0, 2);
+        formTable.Controls.Add(MakeFieldGroup("Email Address (Optional)", pnlEmail, AppTheme.TextSecondary, AppTheme.FontSmall), 0, 3);
+        formTable.Controls.Add(MakeFieldGroup("Address / City (Optional)", pnlAddress, AppTheme.TextSecondary, AppTheme.FontSmall, 4), 0, 4);
 
-        // Bottom Action Bar
-        var bottomPanel = new Panel
+        contentPanel.Controls.Add(formTable);
+
+        // Bottom Action Bar (DPI-safe TableLayoutPanel)
+        var bottomPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 65,
+            Height = 66,
+            ColumnCount = 2,
+            RowCount = 1,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(22, 12, 22, 12)
+            Padding = new Padding(22, 13, 22, 13)
         };
+        bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         bottomPanel.Paint += (s, e) =>
         {
             using var pen = new Pen(AppTheme.BorderDefault, 1f);
@@ -212,9 +230,12 @@ public sealed class CustomerPromptDialog : Form
         var btnCancel = new Button
         {
             Text = "Cancel",
-            Size = new Size(90, 40),
-            Location = new Point(22, 12),
-            Cursor = Cursors.Hand
+            AutoSize = true,
+            MinimumSize = new Size(92, 40),
+            Height = 40,
+            Padding = new Padding(12, 0, 12, 0),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0)
         };
         AppTheme.StyleSecondaryButton(btnCancel);
         btnCancel.Click += (s, e) =>
@@ -223,12 +244,24 @@ public sealed class CustomerPromptDialog : Form
             Close();
         };
 
+        var rightActions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Margin = new Padding(0)
+        };
+
         var btnSkip = new Button
         {
             Text = "⚡ Skip (Walk-in)",
-            Size = new Size(150, 40),
-            Location = new Point(175, 12),
-            Cursor = Cursors.Hand
+            AutoSize = true,
+            MinimumSize = new Size(145, 40),
+            Height = 40,
+            Padding = new Padding(12, 0, 12, 0),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 10, 0),
+            UseMnemonic = false
         };
         AppTheme.StyleSecondaryButton(btnSkip);
         btnSkip.Click += (s, e) =>
@@ -245,9 +278,13 @@ public sealed class CustomerPromptDialog : Form
         var btnSave = new Button
         {
             Text = "✔ Save & Complete",
-            Size = new Size(160, 40),
-            Location = new Point(338, 12),
-            Cursor = Cursors.Hand
+            AutoSize = true,
+            MinimumSize = new Size(155, 40),
+            Height = 40,
+            Padding = new Padding(14, 0, 14, 0),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0),
+            UseMnemonic = false
         };
         AppTheme.StylePrimaryButton(btnSave);
         btnSave.Click += (s, e) =>
@@ -279,9 +316,11 @@ public sealed class CustomerPromptDialog : Form
             Close();
         };
 
-        bottomPanel.Controls.Add(btnCancel);
-        bottomPanel.Controls.Add(btnSkip);
-        bottomPanel.Controls.Add(btnSave);
+        rightActions.Controls.Add(btnSave);
+        rightActions.Controls.Add(btnSkip);
+
+        bottomPanel.Controls.Add(btnCancel, 0, 0);
+        bottomPanel.Controls.Add(rightActions, 1, 0);
 
         AcceptButton = btnSave;
         CancelButton = btnCancel;
