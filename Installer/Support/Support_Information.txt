@@ -1,10 +1,10 @@
 ================================================================================
-         HS FITNESS & SPORTS
+         Walk & Wear Mall
          POS BILLING SYSTEM — SUPPORT INFORMATION
          Version 2.0.0
 ================================================================================
 
-Thank you for using the HS fitness & sports POS Billing System.
+Thank you for using the Walk & Wear Mall POS Billing System.
 If you need assistance, the following support options are available:
 
 --------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ SOFTWARE UPDATE POLICY
 WARRANTY & LIABILITY DISCLAIMER
 --------------------------------------------------------------------------------
 
-  This software is provided as-is for the exclusive use of HS fitness & sports.
+  This software is provided as-is for the exclusive use of Walk & Wear Mall.
   The developer shall not be liable for any data loss
   arising from hardware failure, improper use, or failure to maintain
   regular backups.

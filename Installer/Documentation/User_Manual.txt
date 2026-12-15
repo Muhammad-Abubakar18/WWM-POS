@@ -1,10 +1,10 @@
 ================================================================================
-         HS FITNESS & SPORTS
+         Walk & Wear Mall
          POS BILLING SYSTEM — USER MANUAL
          Version 2.0.0
 ================================================================================
 
-Thank you for using the HS fitness & sports POS Billing System.
+Thank you for using the Walk & Wear Mall POS Billing System.
 This manual covers day-to-day operation for cashiers and sales staff.
 
 --------------------------------------------------------------------------------
@@ -12,7 +12,7 @@ SECTION 1 — GETTING STARTED
 --------------------------------------------------------------------------------
 
 1.1  Launching the Application
-     - Double-click the "HS FITNESS & SPORTS" desktop icon.
+     - Double-click the "Walk & Wear Mall" desktop icon.
      - Enter your username and password at the login screen.
      - Select your role (Cashier / Manager) if prompted.
 

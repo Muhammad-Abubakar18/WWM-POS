@@ -46,6 +46,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>NU1701</NoWarn>
     <ApplicationIcon>..\..\assets\logo\WWM-logo.ico</ApplicationIcon>
+    <Product>Walk &amp; Wear Mall POS</Product>
+    <Company>Walk &amp; Wear Mall</Company>
+    <AssemblyTitle>Walk &amp; Wear Mall POS</AssemblyTitle>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
 </Project>

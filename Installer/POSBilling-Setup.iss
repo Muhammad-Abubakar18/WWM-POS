@@ -6,7 +6,7 @@
 #define MyAppName "Walk & Wear Mall"
 #define MyAppVersion "2.0.0"
 #define MyAppPublisher "Walk & Wear Mall"
-#define MyAppURL "https://hsfitnesssports.com"
+#define MyAppURL "https://walkandwearmall.com"
 #define MyAppExeName "POSBilling.Desktop.exe"
 #define MyAppAssocName MyAppName + " File"
 #define MyAppAssocExt ".pos"
@@ -75,6 +75,7 @@ Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 ; ── Branding & Logo Assets ───────────────────────────────────────────────────
 Source: "..\assets\logo\WWM-logo.ico"; DestDir: "{app}\logo"; Flags: ignoreversion
 Source: "..\assets\logo\WWM-logo.png"; DestDir: "{app}\logo"; Flags: ignoreversion
+Source: "..\assets\logo\WWM-logo-bgR.png"; DestDir: "{app}\logo"; Flags: ignoreversion
 
 ; ── AI OCR Scanner Setup Utility ─────────────────────────────────────────────
 Source: "..\install-ocr-scanner.bat"; DestDir: "{app}"; Flags: ignoreversion
