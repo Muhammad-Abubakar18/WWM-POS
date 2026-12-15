@@ -287,9 +287,53 @@ public static class AppTheme
     /// Recursively styles native WinForms input controls (TextBox, ComboBox, NumericUpDown, DataGridView)
     /// so no stark white light-mode boxes or unreadable headers bleed through in Dark Mode.
     /// </summary>
+    private static bool IsDarkColor(Color color)
+    {
+        if (color.IsEmpty || color.A == 0) return false;
+        double luminance = (0.299 * color.R + 0.587 * color.G + 0.114 * color.B) / 255.0;
+        return luminance < 0.55;
+    }
+
+    public static void EnsureGridHeaderContrast(DataGridView dgv)
+    {
+        dgv.EnableHeadersVisualStyles = false;
+        var hdr = dgv.ColumnHeadersDefaultCellStyle;
+
+        if (IsDarkColor(hdr.BackColor))
+        {
+            hdr.ForeColor = Color.White;
+            hdr.SelectionBackColor = hdr.BackColor;
+            hdr.SelectionForeColor = Color.White;
+        }
+        else
+        {
+            // Prevent WinForms from painting a dark/navy SelectionBackColor behind dark ForeColor
+            if (hdr.SelectionBackColor.IsEmpty || IsDarkColor(hdr.SelectionBackColor))
+            {
+                hdr.SelectionBackColor = NavyPrimary;
+                hdr.SelectionForeColor = Color.White;
+            }
+            else
+            {
+                hdr.SelectionBackColor = hdr.BackColor;
+                hdr.SelectionForeColor = hdr.ForeColor;
+            }
+        }
+    }
+
     public static void ApplyDarkInputsRecursive(Control root)
     {
-        if (!IsDarkMode) return;
+        if (!IsDarkMode)
+        {
+            foreach (Control c in root.Controls)
+            {
+                if (c is DataGridView dgv)
+                    EnsureGridHeaderContrast(dgv);
+                if (c.HasChildren)
+                    ApplyDarkInputsRecursive(c);
+            }
+            return;
+        }
 
         if (root is ScrollableControl)
             ApplyNativeDarkTheme(root, "DarkMode_Explorer");
@@ -324,6 +368,7 @@ public static class AppTheme
                     break;
                 case DataGridView dgv:
                     StyleDataGridViewForDarkMode(dgv);
+                    EnsureGridHeaderContrast(dgv);
                     break;
                 case ScrollableControl sc:
                     ApplyNativeDarkTheme(sc, "DarkMode_Explorer");
@@ -477,10 +522,10 @@ public static class AppTheme
         grid.DefaultCellStyle.Font = FontBody;
 
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-        grid.ColumnHeadersDefaultCellStyle.BackColor = BackgroundDark;
-        grid.ColumnHeadersDefaultCellStyle.ForeColor = TextPrimary;
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = BackgroundDark;
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = TextPrimary;
+        grid.ColumnHeadersDefaultCellStyle.BackColor = NavyPrimary;
+        grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = NavyPrimary;
+        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
         grid.ColumnHeadersDefaultCellStyle.Font = FontBodyBold;
         grid.EnableHeadersVisualStyles = false;
 
