@@ -700,9 +700,7 @@ public partial class BillingForm : Form
             _allProducts = (await _productService.GetAllAsync()).ToList();
 
             // Pre-index products for instant, allocation-free search
-            _indexedProducts = _allProducts
-                .Select(p => (Product: p, LowerName: p.Name.ToLowerInvariant(), CategoryId: p.CategoryId))
-                .ToArray();
+            RebuildProductIndex();
 
             // Asynchronously warm up the in-memory thumbnail cache in the background
             _ = Task.Run(() =>
@@ -1275,6 +1273,7 @@ public partial class BillingForm : Form
         if (dbProduct != null)
         {
             _allProducts.Add(dbProduct);
+            RebuildProductIndex();
             var vMatch = dbProduct.Variants?.FirstOrDefault(v => v.IsActive && string.Equals(v.Sku, clean, StringComparison.OrdinalIgnoreCase));
             if (vMatch != null)
                 AddSpecificVariantToCart(dbProduct, vMatch, fromBarcodeScan: true);
@@ -1949,11 +1948,20 @@ public partial class BillingForm : Form
         try
         {
             _allProducts = (await _productService.GetAllAsync()).ToList();
+            RebuildProductIndex();
             FilterProducts();
         }
         catch { }
 
         UpdateCartGrid();
+        FocusBarcodeBox();
+    }
+
+    private void RebuildProductIndex()
+    {
+        _indexedProducts = _allProducts
+            .Select(p => (Product: p, LowerName: p.Name.ToLowerInvariant(), CategoryId: p.CategoryId))
+            .ToArray();
     }
 
     private static string FormatVariantPart(ProductDto product, ProductVariantDto variant, int quantity)
