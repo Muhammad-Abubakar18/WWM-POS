@@ -54,8 +54,8 @@ public sealed class InventoryMovementForm : Form
         };
 
         Text = titleText;
-        Size = new Size(540, 580);
-        MinimumSize = new Size(500, 520);
+        Size = new Size(600, 560);
+        MinimumSize = new Size(540, 480);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -64,14 +64,18 @@ public sealed class InventoryMovementForm : Form
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;
 
-        // 1. Header Panel
-        var pnlHeader = new Panel
+        // 1. Header Panel (DPI-safe TableLayoutPanel)
+        var pnlHeader = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 62,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(24, 12, 24, 10)
+            Padding = new Padding(24, 14, 24, 12)
         };
+        pnlHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         pnlHeader.Paint += (s, e) =>
         {
             using var pen = new Pen(AppTheme.BorderDefault, 1f);
@@ -83,8 +87,9 @@ public sealed class InventoryMovementForm : Form
             Text = titleText,
             Font = AppTheme.FontTitle,
             ForeColor = AppTheme.TextPrimary,
-            Location = new Point(24, 8),
-            AutoSize = true
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 0, 0, 3)
         };
 
         var lblSubtitle = new Label
@@ -96,20 +101,22 @@ public sealed class InventoryMovementForm : Form
                     : "Update the physical stock count to match current shelf inventory."),
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(24, 34),
-            AutoSize = true
+            AutoSize = true,
+            MaximumSize = new Size(520, 0),
+            UseMnemonic = false,
+            Margin = new Padding(0)
         };
 
-        pnlHeader.Controls.Add(lblHeader);
-        pnlHeader.Controls.Add(lblSubtitle);
+        pnlHeader.Controls.Add(lblHeader, 0, 0);
+        pnlHeader.Controls.Add(lblSubtitle, 0, 1);
 
-        // 2. Bottom Actions Panel (Dock = Bottom, height = 65)
+        // 2. Bottom Actions Panel (Dock = Bottom, height = 66)
         var pnlBottom = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 65,
+            Height = 66,
             BackColor = AppTheme.BackgroundPanel,
-            Padding = new Padding(24, 12, 24, 12)
+            Padding = new Padding(24, 13, 24, 13)
         };
         pnlBottom.Paint += (s, e) =>
         {
@@ -121,16 +128,20 @@ public sealed class InventoryMovementForm : Form
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
             Margin = new Padding(0)
         };
 
         _btnSave = new Button
         {
             Text = "💾 Apply Movement",
-            Width = 160,
+            AutoSize = true,
+            MinimumSize = new Size(165, 40),
             Height = 40,
+            Padding = new Padding(14, 0, 14, 0),
             Font = new Font("Segoe UI", 10f, FontStyle.Bold),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            UseMnemonic = false
         };
         if (_type == StockMovementType.StockOut)
             AppTheme.StyleDangerButton(_btnSave);
@@ -144,8 +155,10 @@ public sealed class InventoryMovementForm : Form
         _btnCancel = new Button
         {
             Text = "Cancel",
-            Width = 100,
+            AutoSize = true,
+            MinimumSize = new Size(100, 40),
             Height = 40,
+            Padding = new Padding(12, 0, 12, 0),
             Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 0, 10, 0)
@@ -157,95 +170,141 @@ public sealed class InventoryMovementForm : Form
         flowButtons.Controls.Add(_btnCancel);
         pnlBottom.Controls.Add(flowButtons);
 
-        // 3. Central Content Panel (Dock = Fill)
+        // 3. Central Content Panel (Dock = Fill, responsive TableLayoutPanel)
         var pnlContent = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.BackgroundCard,
-            Padding = new Padding(24, 16, 24, 16),
+            Padding = new Padding(24, 18, 24, 18),
             AutoScroll = true
         };
 
-        int curY = 12;
+        var formTable = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 4,
+            Margin = new Padding(0)
+        };
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        formTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        formTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        formTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        formTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         // Group 1: Product Selection
-        var lblProd = new Label { Text = "Product *", Location = new Point(0, curY), AutoSize = true, ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold };
+        var pnlProd = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0, 0, 0, 14)
+        };
+        pnlProd.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        var lblProd = new Label { Text = "Product *", AutoSize = true, ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold, Margin = new Padding(0, 0, 0, 6) };
         _cmbProduct = new ComboBox
         {
-            Location = new Point(0, curY + 22),
-            Width = 475,
-            Height = 36,
+            Dock = DockStyle.Top,
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Font = AppTheme.FontInput
+            Font = AppTheme.FontInput,
+            Margin = new Padding(0)
         };
         _cmbProduct.SelectedIndexChanged += (s, e) => OnProductSelectionChanged();
-        pnlContent.Controls.Add(lblProd);
-        pnlContent.Controls.Add(_cmbProduct);
-        curY += 66;
+        pnlProd.Controls.Add(lblProd, 0, 0);
+        pnlProd.Controls.Add(_cmbProduct, 0, 1);
 
-        // Group 2: Color & Size Variant Selection (Panel container for dynamic visibility)
-        _pnlVariantGroup = new Panel
+        // Group 2: Color & Size Variant Selection (Auto-collapses cleanly when hidden)
+        _pnlVariantGroup = new TableLayoutPanel
         {
-            Location = new Point(0, curY),
-            Size = new Size(475, 78),
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 3,
             BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 14),
             Visible = false
         };
+        ((TableLayoutPanel)_pnlVariantGroup).ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        var lblVar = new Label { Text = "Color & Size Variant *", Location = new Point(0, 0), AutoSize = true, ForeColor = AppTheme.AccentPrimary, Font = AppTheme.FontBodyBold };
+        var lblVar = new Label { Text = "Color & Size Variant *", AutoSize = true, ForeColor = AppTheme.AccentPrimary, Font = AppTheme.FontBodyBold, Margin = new Padding(0, 0, 0, 6), UseMnemonic = false };
         _cmbVariant = new ComboBox
         {
-            Location = new Point(0, 22),
-            Width = 475,
-            Height = 36,
+            Dock = DockStyle.Top,
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Font = AppTheme.FontInput
+            Font = AppTheme.FontInput,
+            Margin = new Padding(0, 0, 0, 4)
         };
         _cmbVariant.SelectedIndexChanged += (s, e) => OnVariantSelectionChanged();
 
         _lblStockInfo = new Label
         {
             Text = "Current Variant Stock: —",
-            Location = new Point(2, 58),
             AutoSize = true,
             ForeColor = AppTheme.TextSecondary,
-            Font = new Font("Segoe UI", 9f, FontStyle.Italic)
+            Font = new Font("Segoe UI", 9f, FontStyle.Italic),
+            Margin = new Padding(2, 0, 0, 0)
         };
 
-        _pnlVariantGroup.Controls.Add(lblVar);
-        _pnlVariantGroup.Controls.Add(_cmbVariant);
-        _pnlVariantGroup.Controls.Add(_lblStockInfo);
-        pnlContent.Controls.Add(_pnlVariantGroup);
-        curY += 82;
+        ((TableLayoutPanel)_pnlVariantGroup).Controls.Add(lblVar, 0, 0);
+        ((TableLayoutPanel)_pnlVariantGroup).Controls.Add(_cmbVariant, 0, 1);
+        ((TableLayoutPanel)_pnlVariantGroup).Controls.Add(_lblStockInfo, 0, 2);
 
         // Group 3: Quantity Input
+        var pnlQty = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0, 0, 0, 14)
+        };
+        pnlQty.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         string qtyLabel = _type == StockMovementType.Adjustment ? "New Stock Level *" : (_type == StockMovementType.StockIn ? "Add Quantity (Stock In) *" : "Remove Quantity (Stock Out) *");
-        var lblQty = new Label { Text = qtyLabel, Location = new Point(0, curY), AutoSize = true, ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold };
+        var lblQty = new Label { Text = qtyLabel, AutoSize = true, ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold, Margin = new Padding(0, 0, 0, 6) };
         _numQuantity = new NumericUpDown
         {
-            Location = new Point(0, curY + 22),
-            Width = 475,
-            Height = 36,
+            Dock = DockStyle.Top,
             Font = new Font("Segoe UI", 11f, FontStyle.Bold),
             Minimum = 0,
             Maximum = 1000000,
             Value = 1,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0)
         };
-        pnlContent.Controls.Add(lblQty);
-        pnlContent.Controls.Add(_numQuantity);
-        curY += 68;
+        pnlQty.Controls.Add(lblQty, 0, 0);
+        pnlQty.Controls.Add(_numQuantity, 0, 1);
 
         // Group 4: Reason / Notes
-        var lblNotes = new Label { Text = "Reason / Notes", Location = new Point(0, curY), AutoSize = true, ForeColor = AppTheme.TextPrimary };
-        _txtNotes = new TextBox { Multiline = true, Height = 56, Font = AppTheme.FontBody };
+        var pnlNotesGroup = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0)
+        };
+        pnlNotesGroup.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        var lblNotes = new Label { Text = "Reason / Notes", AutoSize = true, ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold, Margin = new Padding(0, 0, 0, 6) };
+        _txtNotes = new TextBox { Multiline = true, Height = 68, Font = AppTheme.FontBody };
         var pnlNotes = AppTheme.WrapInputPanel(_txtNotes);
-        pnlNotes.Location = new Point(0, curY + 22);
-        pnlNotes.Width = 475;
-        pnlNotes.Height = 64;
-        pnlContent.Controls.Add(lblNotes);
-        pnlContent.Controls.Add(pnlNotes);
+        pnlNotes.Dock = DockStyle.Top;
+        pnlNotes.Height = 76;
+        pnlNotesGroup.Controls.Add(lblNotes, 0, 0);
+        pnlNotesGroup.Controls.Add(pnlNotes, 0, 1);
+
+        formTable.Controls.Add(pnlProd, 0, 0);
+        formTable.Controls.Add(_pnlVariantGroup, 0, 1);
+        formTable.Controls.Add(pnlQty, 0, 2);
+        formTable.Controls.Add(pnlNotesGroup, 0, 3);
+        pnlContent.Controls.Add(formTable);
 
         // Add controls in docked layout order
         Controls.Add(pnlContent);
