@@ -225,16 +225,35 @@ public static class DbSeeder
             new Category { Name = "Casual Shirts",         Description = "Men's casual shirts and button-downs" },
             new Category { Name = "Formal Shirts",         Description = "Men's formal dress shirts" },
             new Category { Name = "Polo Shirts",           Description = "Men's polo and collared t-shirts" },
-            new Category { Name = "Shoes",                 Description = "Men's formal, casual, and sports footwear" },
+            new Category { Name = "Shoes",                 Description = "Men's formal, casual, and loafer footwear" },
             new Category { Name = "T-Shirts",              Description = "Men's round-neck and graphic t-shirts" },
             new Category { Name = "Trousers & Jeans",      Description = "Men's chinos, dress pants, and denim jeans" },
             new Category { Name = "Hoodies & Sweatshirts", Description = "Men's hoodies, pullovers, and fleece wear" },
             new Category { Name = "Accessories",           Description = "Belts, wallets, caps, socks, and men's accessories" }
         };
 
-        var existingCategoryNames = (await context.Categories
+        var sportsKeywords = new[]
+        {
+            "cricket", "football", "soccer", "basketball", "badminton",
+            "sport", "fitness", "gym", "swimming", "accessories & bags"
+        };
+
+        var existingCategories = await context.Categories.ToListAsync();
+        foreach (var existingCat in existingCategories)
+        {
+            if (sportsKeywords.Any(k => existingCat.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            {
+                bool hasProducts = await context.Products.AnyAsync(p => p.CategoryId == existingCat.Id);
+                if (!hasProducts)
+                    context.Categories.Remove(existingCat);
+                else
+                    existingCat.IsActive = false;
+            }
+        }
+
+        var existingCategoryNames = existingCategories
+            .Where(c => !sportsKeywords.Any(k => c.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
             .Select(c => c.Name)
-            .ToListAsync())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (var cat in mensWearCategories)

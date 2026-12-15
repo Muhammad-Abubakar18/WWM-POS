@@ -73,7 +73,7 @@ public sealed class CategoryEditForm : Form
 
         var lblName = new Label { Text = "Category Name *", ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold, AutoSize = true, Location = new Point(28, y) };
         _txtName = new TextBox { Width = 468, Font = AppTheme.FontBody };
-        var pnlName = AppTheme.WrapInputPanel(_txtName, "e.g. Cricket Equipment, Footwear (required)");
+        var pnlName = AppTheme.WrapInputPanel(_txtName, "e.g. Jackets, Casual Shirts, Shoes (required)");
         pnlName.Location = new Point(28, y + 22);
         pnlName.Width = 468;
 
