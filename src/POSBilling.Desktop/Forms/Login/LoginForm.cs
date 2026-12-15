@@ -111,16 +111,16 @@ public sealed class LoginForm : Form
         // Bottom-center copyright footer
         _lblCopyright = new Label
         {
-            Text = "© 2026 Walk & Wear Mall. All Rights Reserved.",
+            Text = "© 2026 Walk & Wear Mall. All Rights Reserved." + Environment.NewLine + "Developed By Looper  •  www.looperofficial.com",
             Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
             ForeColor = AppTheme.TextMutedOnNavy,
             BackColor = Color.Transparent,
             AutoSize = false,
-            Height = 28,
+            Height = 62,
             UseMnemonic = false,
             Dock = DockStyle.Bottom,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Padding = new Padding(0, 0, 0, 8)
+            TextAlign = ContentAlignment.TopCenter,
+            Padding = new Padding(0, 4, 0, 10)
         };
 
         Controls.Add(_stagePanel);

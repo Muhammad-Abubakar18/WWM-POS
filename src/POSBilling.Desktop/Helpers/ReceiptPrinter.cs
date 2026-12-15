@@ -524,8 +524,9 @@ public class ReceiptPrinter
         pen.DashStyle = System.Drawing.Drawing2D.DashStyle.Solid;
         y += 3;
 
-        using var fontDev = new Font(fontName, Math.Max(5.5f, _config.FooterFontSize - 1.5f), FontStyle.Regular);
-        DrawCentered("POS Developed By 03328534807", fontDev);
+        using var fontDev = new Font(fontName, Math.Max(5.5f, Math.Min(6.5f, _config.FooterFontSize - 2.0f)), FontStyle.Regular);
+        DrawCentered("POS By www.looperofficial.com", fontDev);
+        DrawCentered("03328534807", fontDev);
 
         y += 10;
         return y;
