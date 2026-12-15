@@ -307,7 +307,7 @@ public class SplashScreenForm : Form
     {
         try
         {
-            string[] candidates = { "WWM-logo.png", "HS.jpeg", "withoutBG.png", "looper.png" };
+            string[] candidates = { "WWM-logo.png", "WWM-logo-bgR.png", "WWM.jpeg" };
             foreach (var name in candidates)
             {
                 string[] possibleDirs = new[]

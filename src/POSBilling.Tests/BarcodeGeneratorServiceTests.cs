@@ -26,7 +26,7 @@ public class BarcodeGeneratorServiceTests
     }
 
     [Theory]
-    [InlineData(BarcodeCodeType.Barcode128, "HS-12345678", 240, 80)]
+    [InlineData(BarcodeCodeType.Barcode128, "WWM-12345678", 240, 80)]
     [InlineData(BarcodeCodeType.QrCode, "NIKE-BLK-42", 180, 180)]
     public void GenerateCodePngBytes_ReturnsValidPng(BarcodeCodeType codeType, string content, int width, int height)
     {
@@ -72,7 +72,7 @@ public class BarcodeGeneratorServiceTests
                 Id = 1,
                 Name = "Training Jersey",
                 CategoryId = 1,
-                Barcode = "HS-11111111",
+                Barcode = "WWM-11111111",
                 SellingPrice = 1500m
             });
             context.ProductVariants.Add(new ProductVariant
@@ -81,24 +81,24 @@ public class BarcodeGeneratorServiceTests
                 ProductId = 1,
                 Color = "Red",
                 Size = "M",
-                Sku = "HS-22222222",
+                Sku = "WWM-22222222",
                 CurrentStock = 5
             });
             await context.SaveChangesAsync();
 
             var service = new BarcodeGeneratorService(context, new SettingService(context));
-            var inForm = new List<string> { "HS-33333333" };
+            var inForm = new List<string> { "WWM-33333333" };
 
-            string code1 = await service.GenerateUniqueCodeAsync("HS", inForm);
+            string code1 = await service.GenerateUniqueCodeAsync("WWM", inForm);
             inForm.Add(code1);
-            string code2 = await service.GenerateUniqueCodeAsync("HS", inForm);
+            string code2 = await service.GenerateUniqueCodeAsync("WWM", inForm);
 
-            Assert.StartsWith("HS-", code1);
-            Assert.StartsWith("HS-", code2);
+            Assert.StartsWith("WWM-", code1);
+            Assert.StartsWith("WWM-", code2);
             Assert.NotEqual(code1, code2);
-            Assert.NotEqual("HS-11111111", code1);
-            Assert.NotEqual("HS-22222222", code1);
-            Assert.NotEqual("HS-33333333", code1);
+            Assert.NotEqual("WWM-11111111", code1);
+            Assert.NotEqual("WWM-22222222", code1);
+            Assert.NotEqual("WWM-33333333", code1);
         }
     }
 

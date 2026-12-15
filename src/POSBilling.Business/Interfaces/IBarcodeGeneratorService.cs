@@ -14,7 +14,7 @@ public interface IBarcodeGeneratorService
     /// <summary>
     /// Generates a unique barcode/SKU string not currently used by any product or variant.
     /// </summary>
-    Task<string> GenerateUniqueCodeAsync(string prefix = "HS", IEnumerable<string>? additionalExistingCodes = null);
+    Task<string> GenerateUniqueCodeAsync(string prefix = "WWM", IEnumerable<string>? additionalExistingCodes = null);
 
     /// <summary>
     /// Loads persisted label printer and dimension settings.

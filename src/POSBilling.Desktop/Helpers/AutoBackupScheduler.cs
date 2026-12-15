@@ -159,7 +159,7 @@ public static class AutoBackupScheduler
             }
 
             string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string backupFileName = $"HS-POS_{backupType}_{timestamp}.posbak";
+            string backupFileName = $"WWM-POS_{backupType}_{timestamp}.posbak";
             string backupFilePath = Path.Combine(targetFolder, backupFileName);
 
             AppPathHelper.CreateFullBackup(backupFilePath);

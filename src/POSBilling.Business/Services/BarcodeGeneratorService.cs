@@ -79,9 +79,9 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
         return data.ToArray();
     }
 
-    public async Task<string> GenerateUniqueCodeAsync(string prefix = "HS", IEnumerable<string>? additionalExistingCodes = null)
+    public async Task<string> GenerateUniqueCodeAsync(string prefix = "WWM", IEnumerable<string>? additionalExistingCodes = null)
     {
-        string cleanPrefix = string.IsNullOrWhiteSpace(prefix) ? "HS" : prefix.Trim().ToUpperInvariant();
+        string cleanPrefix = string.IsNullOrWhiteSpace(prefix) ? "WWM" : prefix.Trim().ToUpperInvariant();
 
         var existingProductCodes = await _context.Products
             .AsNoTracking()

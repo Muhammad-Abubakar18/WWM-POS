@@ -653,7 +653,7 @@ public sealed class BarcodePrintDialog : Form
             {
                 if (row.Tag is LabelPrintItemDto item && string.IsNullOrWhiteSpace(item.Code))
                 {
-                    string newCode = await _barcodeService.GenerateUniqueCodeAsync("HS", inFormCodes);
+                    string newCode = await _barcodeService.GenerateUniqueCodeAsync("WWM", inFormCodes);
                     inFormCodes.Add(newCode);
                     item.Code = newCode;
                     row.Cells["ColCode"].Value = newCode;
@@ -733,7 +733,7 @@ public sealed class BarcodePrintDialog : Form
             {
                 ProductName = target.ProductName,
                 VariantLabel = target.VariantLabel,
-                Code = isSampleCode ? "HS-SAMPLE01" : target.Code,
+                Code = isSampleCode ? "WWM-SAMPLE01" : target.Code,
                 SellingPrice = target.SellingPrice,
                 CurrentStock = target.CurrentStock,
                 PrintQuantity = 1,

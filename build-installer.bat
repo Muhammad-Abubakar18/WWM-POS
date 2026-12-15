@@ -63,7 +63,7 @@ if %ERRORLEVEL% EQU 0 (
     echo.
     echo ========================================================
     echo    SUCCESS! INSTALLER GENERATED SUCCESSFULLY!
-    echo    Location: %~dp0Installer-Output\HS-Fitness-Sports-Setup.exe
+    echo    Location: %~dp0Installer-Output\Walk-Wear-Mall-Setup.exe
     echo ========================================================
     echo.
 ) else (

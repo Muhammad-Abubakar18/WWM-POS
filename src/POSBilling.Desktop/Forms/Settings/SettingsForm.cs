@@ -2064,7 +2064,7 @@ public partial class SettingsForm : Form
 
         try
         {
-            string targetPath = Path.Combine(manualDir, $"HS-POS_Manual_{DateTime.Now:yyyyMMdd_HHmmss}.posbak");
+            string targetPath = Path.Combine(manualDir, $"WWM-POS_Manual_{DateTime.Now:yyyyMMdd_HHmmss}.posbak");
             POSBilling.Common.Helpers.AppPathHelper.CreateFullBackup(targetPath);
 
             var rootBackupDir = !string.IsNullOrWhiteSpace(_txtAutoBackupDir.Text) ? _txtAutoBackupDir.Text : POSBilling.Common.Helpers.AppPathHelper.GetDefaultBackupDirectory();
@@ -2083,7 +2083,7 @@ public partial class SettingsForm : Form
         {
             Filter = "POS All-in-One Backup (*.posbak)|*.posbak|SQLite Database (*.db)|*.db",
             Title = "Save POS Backup",
-            FileName = $"HS-POS_Manual_{DateTime.Now:yyyyMMdd_HHmmss}.posbak",
+            FileName = $"WWM-POS_Manual_{DateTime.Now:yyyyMMdd_HHmmss}.posbak",
             InitialDirectory = manualDir
         };
 
