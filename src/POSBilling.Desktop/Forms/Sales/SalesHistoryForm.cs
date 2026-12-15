@@ -272,9 +272,9 @@ public sealed class SalesHistoryForm : Form
             ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
                 BackColor = AppTheme.NavyPrimary,
-                ForeColor = Color.White,
+                ForeColor = AppTheme.SecondaryBackground,
                 SelectionBackColor = AppTheme.NavyPrimary,
-                SelectionForeColor = Color.White,
+                SelectionForeColor = AppTheme.SecondaryBackground,
                 Font = AppTheme.FontBodyBold,
                 Alignment = DataGridViewContentAlignment.MiddleLeft,
                 Padding = new Padding(6, 0, 6, 0)

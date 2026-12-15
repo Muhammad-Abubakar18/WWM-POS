@@ -237,9 +237,9 @@ public sealed class SaleDetailsForm : Form
             ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
                 BackColor = AppTheme.NavyPrimary,
-                ForeColor = Color.White,
+                ForeColor = AppTheme.SecondaryBackground,
                 SelectionBackColor = AppTheme.NavyPrimary,
-                SelectionForeColor = Color.White,
+                SelectionForeColor = AppTheme.SecondaryBackground,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Alignment = DataGridViewContentAlignment.MiddleLeft,
                 Padding = new Padding(6, 0, 6, 0)

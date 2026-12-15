@@ -301,9 +301,9 @@ public static class AppTheme
 
         if (IsDarkColor(hdr.BackColor))
         {
-            hdr.ForeColor = Color.White;
+            hdr.ForeColor = SecondaryBackground;
             hdr.SelectionBackColor = hdr.BackColor;
-            hdr.SelectionForeColor = Color.White;
+            hdr.SelectionForeColor = SecondaryBackground;
         }
         else
         {
@@ -311,7 +311,7 @@ public static class AppTheme
             if (hdr.SelectionBackColor.IsEmpty || IsDarkColor(hdr.SelectionBackColor))
             {
                 hdr.SelectionBackColor = NavyPrimary;
-                hdr.SelectionForeColor = Color.White;
+                hdr.SelectionForeColor = SecondaryBackground;
             }
             else
             {
@@ -523,9 +523,9 @@ public static class AppTheme
 
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         grid.ColumnHeadersDefaultCellStyle.BackColor = NavyPrimary;
-        grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        grid.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.SecondaryBackground;
         grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = NavyPrimary;
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = AppTheme.SecondaryBackground;
         grid.ColumnHeadersDefaultCellStyle.Font = FontBodyBold;
         grid.EnableHeadersVisualStyles = false;
 

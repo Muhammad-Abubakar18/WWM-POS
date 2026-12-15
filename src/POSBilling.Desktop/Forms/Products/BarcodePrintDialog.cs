@@ -419,9 +419,9 @@ public sealed class BarcodePrintDialog : Form
         };
         _gridItems.EnableHeadersVisualStyles = false;
         _gridItems.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.NavyPrimary;
-        _gridItems.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        _gridItems.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.SecondaryBackground;
         _gridItems.ColumnHeadersDefaultCellStyle.SelectionBackColor = AppTheme.NavyPrimary;
-        _gridItems.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+        _gridItems.ColumnHeadersDefaultCellStyle.SelectionForeColor = AppTheme.SecondaryBackground;
         _gridItems.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         _gridItems.DefaultCellStyle.BackColor = AppTheme.BackgroundPanel;
         _gridItems.DefaultCellStyle.ForeColor = AppTheme.TextPrimary;

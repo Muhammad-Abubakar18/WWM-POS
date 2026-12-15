@@ -249,9 +249,9 @@ public sealed class SupplyVariantBreakdownDialog : Form
         _grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
         {
             BackColor = AppTheme.NavyPrimary,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.SecondaryBackground,
                 SelectionBackColor = AppTheme.NavyPrimary,
-                SelectionForeColor = Color.White,
+                SelectionForeColor = AppTheme.SecondaryBackground,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
             Padding = new Padding(8, 6, 8, 6),
             Alignment = DataGridViewContentAlignment.MiddleLeft
