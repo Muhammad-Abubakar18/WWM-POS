@@ -1,3 +1,5 @@
+using POSBilling.Common.Enums;
+
 namespace POSBilling.Business.DTOs;
 
 public record SalesmanDto(
@@ -7,12 +9,14 @@ public record SalesmanDto(
     string? Email,
     decimal CommissionRate,
     bool IsActive,
-    int SalesCount
+    int SalesCount,
+    CommissionBasis CommissionBasis = CommissionBasis.PercentOfSale
 );
 
 public record CreateSalesmanDto(
     string Name,
     string? Phone,
     string? Email,
-    decimal CommissionRate
+    decimal CommissionRate,
+    CommissionBasis CommissionBasis = CommissionBasis.PercentOfSale
 );

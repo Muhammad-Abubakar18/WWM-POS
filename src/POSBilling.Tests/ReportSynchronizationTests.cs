@@ -33,6 +33,7 @@ public class ReportSynchronizationTests
             .Options;
 
         using var db = new POSBillingDbContext(options);
+        try { await db.Database.ExecuteSqlRawAsync("ALTER TABLE Salesmen ADD COLUMN CommissionBasis INTEGER NOT NULL DEFAULT 0;"); } catch { }
         var saleRepo = new SaleRepository(db);
         var productRepo = new ProductRepository(db);
         var expenseRepo = new ExpenseRepository(db);

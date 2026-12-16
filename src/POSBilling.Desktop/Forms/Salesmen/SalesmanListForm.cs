@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using POSBilling.Business.DTOs;
+using POSBilling.Business.Helpers;
 using POSBilling.Business.Interfaces;
 using POSBilling.Desktop.Helpers;
 using Microsoft.Extensions.DependencyInjection;
@@ -311,7 +312,7 @@ public sealed class SalesmanListForm : Form
                     s.Name,
                     string.IsNullOrWhiteSpace(s.Phone) ? "—" : s.Phone,
                     string.IsNullOrWhiteSpace(s.Email) ? "—" : s.Email,
-                    $"{s.CommissionRate:0.##}%",
+                    POSBilling.Business.Helpers.CommissionCalculator.FormatRateDisplay(s.CommissionRate, s.CommissionBasis),
                     s.SalesCount.ToString("N0"),
                     s.IsActive ? "Active" : "Inactive"
                 );

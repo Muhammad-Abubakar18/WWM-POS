@@ -53,6 +53,10 @@ public class SalesmanPerformanceReportDto
     public int TotalUnitsSold { get; set; }
     public decimal TotalSalesAmount { get; set; }
     public decimal SharePercentage { get; set; }
+    public POSBilling.Common.Enums.CommissionBasis CommissionBasis { get; set; } = POSBilling.Common.Enums.CommissionBasis.PercentOfSale;
+    public decimal CommissionRate { get; set; }
+    public decimal ProfitAmount { get; set; }
+    public decimal CommissionAmount { get; set; }
     public decimal AverageBasketValue => InvoicesCount > 0 ? TotalSalesAmount / InvoicesCount : 0;
 }
 

@@ -24,6 +24,7 @@ public static class DbSeeder
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE SaleItems ADD COLUMN TotalCost TEXT NOT NULL DEFAULT '0';"); } catch {}
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE ProductVariants ADD COLUMN PurchasePrice TEXT NULL;"); } catch {}
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Users ADD COLUMN AllowedTabs TEXT NULL;"); } catch {}
+        try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Salesmen ADD COLUMN CommissionBasis INTEGER NOT NULL DEFAULT 0;"); } catch {}
 
         // Safely add new Supplier columns if running on an existing database
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Suppliers ADD COLUMN SupplierOf TEXT NULL;"); } catch {}

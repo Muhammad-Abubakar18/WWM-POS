@@ -48,6 +48,7 @@ public class SalesmanRepository : ISalesmanRepository
             tracked.Phone = salesman.Phone;
             tracked.Email = salesman.Email;
             tracked.CommissionRate = salesman.CommissionRate;
+            tracked.CommissionBasis = salesman.CommissionBasis;
             tracked.IsActive = salesman.IsActive;
         }
         else

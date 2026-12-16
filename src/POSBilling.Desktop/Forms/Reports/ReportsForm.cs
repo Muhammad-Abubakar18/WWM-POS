@@ -1089,21 +1089,35 @@ public sealed class ReportsForm : Form
                 var sales = await db.Sales
                     .AsNoTracking()
                     .Include(s => s.Salesman)
+                    .Include(s => s.SaleItems)
+                        .ThenInclude(si => si.Product)
                     .Where(s => s.SaleDate >= start && s.SaleDate <= end &&
                                 s.Status != Common.Enums.SaleStatus.Cancelled &&
                                 s.Status != Common.Enums.SaleStatus.Returned)
                     .ToListAsync();
 
-                // Group by salesman (numbers summary)
+                // Group by salesman using shared CommissionCalculator (single source of truth)
                 var grouped = sales
-                    .GroupBy(s => new { Id = s.SalesmanId ?? 0, Name = s.Salesman?.Name ?? "— Direct/Walk-in —", Rate = s.Salesman?.CommissionRate ?? 0 })
-                    .Select(g => new
+                    .GroupBy(s => new
                     {
-                        SalesmanName = g.Key.Name,
-                        SalesCount = g.Count(),
-                        TotalSalesAmount = g.Sum(s => s.TotalAmount),
-                        CommissionRate = g.Key.Rate,
-                        EstimatedCommission = g.Sum(s => s.TotalAmount) * g.Key.Rate / 100
+                        Id = s.SalesmanId ?? 0,
+                        Name = s.Salesman?.Name ?? "— Direct/Walk-in —",
+                        Rate = s.Salesman?.CommissionRate ?? 0m,
+                        Basis = s.Salesman?.CommissionBasis ?? Common.Enums.CommissionBasis.PercentOfSale
+                    })
+                    .Select(g =>
+                    {
+                        var calc = POSBilling.Business.Helpers.CommissionCalculator.Calculate(g, g.Key.Rate, g.Key.Basis);
+                        return new
+                        {
+                            SalesmanId = g.Key.Id,
+                            SalesmanName = g.Key.Name,
+                            SalesCount = g.Count(),
+                            TotalSalesAmount = g.Sum(s => s.TotalAmount),
+                            CommissionRate = g.Key.Rate,
+                            CommissionBasis = g.Key.Basis,
+                            EstimatedCommission = g.Key.Id > 0 ? calc.CommissionAmount : 0m
+                        };
                     })
                     .OrderByDescending(x => x.TotalSalesAmount)
                     .ToList();
@@ -1112,11 +1126,14 @@ public sealed class ReportsForm : Form
                 _gridSalesmen.Rows.Clear();
                 foreach (var x in grouped)
                 {
+                    string rateDisplay = x.SalesmanId > 0
+                        ? POSBilling.Business.Helpers.CommissionCalculator.FormatRateDisplay(x.CommissionRate, x.CommissionBasis)
+                        : "—";
                     _gridSalesmen.Rows.Add(
                         x.SalesmanName,
                         x.SalesCount,
                         UIHelper.FormatCurrency(x.TotalSalesAmount),
-                        $"{x.CommissionRate:0.##}%",
+                        rateDisplay,
                         UIHelper.FormatCurrency(x.EstimatedCommission)
                     );
                 }

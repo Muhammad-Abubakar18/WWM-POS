@@ -283,12 +283,61 @@ public class SystemSynchronizationAndBrandingTests
         {
             var service = new SalesmanService(new SalesmanRepository(context));
 
-            var created = await service.CreateAsync(new CreateSalesmanDto("Ali Khan", "03001234567", null, 5m));
-            await service.UpdateAsync(created.Id, new CreateSalesmanDto("Ali Khan Updated", "03009999999", "ali@wwm.com", 7.5m));
+            var created = await service.CreateAsync(new CreateSalesmanDto("Ali Khan", "03001234567", null, 5m, CommissionBasis.PercentOfProfit));
+            Assert.Equal(CommissionBasis.PercentOfProfit, created.CommissionBasis);
+
+            await service.UpdateAsync(created.Id, new CreateSalesmanDto("Ali Khan Updated", "03009999999", "ali@wwm.com", 75m, CommissionBasis.PerUnit));
+            var updated = await service.GetByIdAsync(created.Id);
+            Assert.NotNull(updated);
+            Assert.Equal(CommissionBasis.PerUnit, updated!.CommissionBasis);
+            Assert.Equal(75m, updated.CommissionRate);
+
             await service.DeleteAsync(created.Id);
 
             var allActive = (await service.GetAllAsync()).ToList();
             Assert.Empty(allActive);
         }
+    }
+
+    [Theory]
+    [InlineData(CommissionBasis.PercentOfSale, 10, 450)]   // 10% of (5000 - 500 = 4500) = 450
+    [InlineData(CommissionBasis.PercentOfProfit, 20, 300)] // 20% of (4500 - 3000 = 1500) = 300
+    [InlineData(CommissionBasis.PerUnit, 50, 150)]         // 3 units * 50 PKR = 150
+    public void CommissionCalculator_AllThreeModes_CalculateAccuratelyAndExcludeCancelled(
+        CommissionBasis basis, decimal rate, decimal expectedCommission)
+    {
+        var sales = new List<Sale>
+        {
+            new()
+            {
+                Id = 1,
+                SubTotal = 5000m,
+                DiscountAmount = 500m,
+                ReturnAmount = 0m,
+                Status = SaleStatus.Completed,
+                SaleItems = new List<SaleItem>
+                {
+                    new() { Quantity = 2, TotalCost = 2000m, TotalPrice = 3000m },
+                    new() { Quantity = 1, TotalCost = 1000m, TotalPrice = 2000m }
+                }
+            },
+            new()
+            {
+                Id = 2,
+                SubTotal = 9999m,
+                Status = SaleStatus.Cancelled,
+                SaleItems = new List<SaleItem>
+                {
+                    new() { Quantity = 5, TotalCost = 1000m, TotalPrice = 9999m }
+                }
+            }
+        };
+
+        var result = POSBilling.Business.Helpers.CommissionCalculator.Calculate(sales, rate, basis);
+
+        Assert.Equal(4500m, result.NetSaleRevenue);
+        Assert.Equal(1500m, result.Profit);
+        Assert.Equal(3, result.UnitsSold);
+        Assert.Equal(expectedCommission, result.CommissionAmount);
     }
 }

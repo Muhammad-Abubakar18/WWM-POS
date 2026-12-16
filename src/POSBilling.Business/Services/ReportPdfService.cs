@@ -146,7 +146,7 @@ public class ReportPdfService : IReportPdfService
         {
             var smSales = validSales.Where(s => s.SalesmanId == sm.Id).ToList();
             var smRevenue = smSales.Sum(s => s.TotalAmount);
-            var smUnits = smSales.Sum(s => s.SaleItems.Sum(i => i.Quantity));
+            var commCalc = POSBilling.Business.Helpers.CommissionCalculator.Calculate(smSales, sm.CommissionRate, sm.CommissionBasis);
             var share = grossSales > 0 ? (smRevenue / grossSales) * 100 : 0;
 
             data.Salesmen.Add(new SalesmanPerformanceReportDto
@@ -155,9 +155,13 @@ public class ReportPdfService : IReportPdfService
                 SalesmanName = sm.Name,
                 PhoneNumber = sm.Phone ?? "",
                 InvoicesCount = smSales.Count,
-                TotalUnitsSold = smUnits,
+                TotalUnitsSold = commCalc.UnitsSold,
                 TotalSalesAmount = smRevenue,
-                SharePercentage = share
+                SharePercentage = share,
+                CommissionBasis = sm.CommissionBasis,
+                CommissionRate = sm.CommissionRate,
+                ProfitAmount = commCalc.Profit,
+                CommissionAmount = commCalc.CommissionAmount
             });
         }
 
@@ -443,11 +447,12 @@ public class ReportPdfService : IReportPdfService
                         {
                             table.ColumnsDefinition(columns =>
                             {
-                                columns.RelativeColumn(3.5f);
-                                columns.RelativeColumn(1.8f);
-                                columns.RelativeColumn(1.8f);
-                                columns.RelativeColumn(2.5f);
-                                columns.RelativeColumn(1.6f);
+                                columns.RelativeColumn(3.2f);
+                                columns.RelativeColumn(1.4f);
+                                columns.RelativeColumn(1.4f);
+                                columns.RelativeColumn(2.2f);
+                                columns.RelativeColumn(1.4f);
+                                columns.RelativeColumn(1.9f);
                                 columns.RelativeColumn(2.2f);
                             });
 
@@ -455,26 +460,33 @@ public class ReportPdfService : IReportPdfService
                             {
                                 header.Cell().Element(StyleTableHeader).Text("Salesman / Staff Member");
                                 header.Cell().Element(StyleTableHeader).AlignRight().Text("Invoices");
-                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Units Sold");
-                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Total Revenue (PKR)");
+                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Units");
+                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Revenue (PKR)");
                                 header.Cell().Element(StyleTableHeader).AlignRight().Text("% Share");
-                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Avg Ticket Value");
+                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Avg Ticket");
+                                header.Cell().Element(StyleTableHeader).AlignRight().Text("Commission");
                             });
 
                             foreach (var sm in data.Salesmen)
                             {
-                                table.Cell().Element(StyleTableCell).Text(sm.SalesmanName).Bold();
+                                string rateHint = sm.SalesmanId > 0
+                                    ? $"  ({POSBilling.Business.Helpers.CommissionCalculator.FormatRateDisplay(sm.CommissionRate, sm.CommissionBasis)})"
+                                    : string.Empty;
+
+                                table.Cell().Element(StyleTableCell).Text($"{sm.SalesmanName}{rateHint}").Bold();
                                 table.Cell().Element(StyleTableCell).AlignRight().Text(sm.InvoicesCount.ToString("N0"));
                                 table.Cell().Element(StyleTableCell).AlignRight().Text(sm.TotalUnitsSold.ToString("N0"));
                                 table.Cell().Element(StyleTableCell).AlignRight().Text($"{sm.TotalSalesAmount:N0} PKR").Bold().FontColor("#0284C7");
                                 table.Cell().Element(StyleTableCell).AlignRight().Text($"{sm.SharePercentage:F1}%");
                                 table.Cell().Element(StyleTableCell).AlignRight().Text($"{sm.AverageBasketValue:N0} PKR");
+                                table.Cell().Element(StyleTableCell).AlignRight().Text($"{sm.CommissionAmount:N0} PKR").Bold().FontColor("#7C3AED");
                             }
 
                             // Summary Total Row
                             var totalInvoices = data.Salesmen.Sum(s => s.InvoicesCount);
                             var totalUnits = data.Salesmen.Sum(s => s.TotalUnitsSold);
                             var totalSales = data.Salesmen.Sum(s => s.TotalSalesAmount);
+                            var totalCommission = data.Salesmen.Sum(s => s.CommissionAmount);
                             var avgTicket = totalInvoices > 0 ? totalSales / totalInvoices : 0;
 
                             table.Cell().Element(StyleTableTotalCell).Text("TOTAL STORE SALES").Bold();
@@ -483,6 +495,7 @@ public class ReportPdfService : IReportPdfService
                             table.Cell().Element(StyleTableTotalCell).AlignRight().Text($"{totalSales:N0} PKR").Bold().FontColor("#059669");
                             table.Cell().Element(StyleTableTotalCell).AlignRight().Text("100.0%").Bold();
                             table.Cell().Element(StyleTableTotalCell).AlignRight().Text($"{avgTicket:N0} PKR").Bold();
+                            table.Cell().Element(StyleTableTotalCell).AlignRight().Text($"{totalCommission:N0} PKR").Bold().FontColor("#7C3AED");
                         });
 
                         col.Item().PaddingVertical(10).LineHorizontal(0.8f).LineColor("#E2E8F0");
