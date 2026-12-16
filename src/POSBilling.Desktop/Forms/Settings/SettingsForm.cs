@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using POSBilling.Business.DTOs;
 using POSBilling.Business.Interfaces;
 using POSBilling.Common.Enums;
@@ -2156,6 +2157,86 @@ public partial class SettingsForm : Form
         }
     }
 
+    private async void BtnFactoryReset_Click(object? sender, EventArgs e)
+    {
+        if (SessionManager.CurrentRole != POSBilling.Common.Enums.UserRole.Owner)
+        {
+            UIHelper.ShowWarning("Only the Owner can perform a Factory Reset.");
+            return;
+        }
+
+        var confirm = MessageBox.Show(
+            "⚠️ FACTORY RESET WARNING\n\n" +
+            "This will permanently delete ALL products, variants, sales, purchases, supplies, customers, suppliers, salesmen, and expenses, and reset the store to a clean state.\n\n" +
+            "An automatic safety backup will be created first.\n\n" +
+            "Do you want to continue?",
+            "Factory Reset Store",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
+
+        if (confirm != DialogResult.Yes) return;
+
+        try
+        {
+            var manualDir = POSBilling.Common.Helpers.AppPathHelper.GetManualBackupDirectory(
+                string.IsNullOrWhiteSpace(_txtAutoBackupDir.Text) ? null : _txtAutoBackupDir.Text);
+            string safetyPath = Path.Combine(manualDir, $"WWM-POS_Before_FactoryReset_{DateTime.Now:yyyyMMdd_HHmmss}.posbak");
+            POSBilling.Common.Helpers.AppPathHelper.CreateFullBackup(safetyPath);
+
+            using var scope = _serviceProvider.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<POSBillingDbContext>();
+
+            await db.Database.ExecuteSqlRawAsync(@"
+                PRAGMA foreign_keys = OFF;
+                DELETE FROM SaleItems;
+                DELETE FROM Payments;
+                DELETE FROM Exchanges;
+                DELETE FROM Sales;
+                DELETE FROM PurchaseItems;
+                DELETE FROM Purchases;
+                DELETE FROM SupplyShipmentItems;
+                DELETE FROM SupplyHistoryLogs;
+                DELETE FROM SupplyShipments;
+                DELETE FROM SupplierHistories;
+                DELETE FROM Suppliers;
+                DELETE FROM Inventories;
+                DELETE FROM ProductAliases;
+                DELETE FROM ProductVariants;
+                DELETE FROM Products;
+                DELETE FROM Customers;
+                DELETE FROM Expenses;
+                DELETE FROM UserLogs;
+                DELETE FROM Brands;
+                DELETE FROM Salesmen;
+                DELETE FROM Categories;
+                DELETE FROM UnitsOfMeasure;
+                DELETE FROM sqlite_sequence WHERE name IN (
+                    'SaleItems','Payments','Exchanges','Sales','PurchaseItems','Purchases',
+                    'SupplyShipmentItems','SupplyHistoryLogs','SupplyShipments','SupplierHistories',
+                    'Suppliers','Inventories','ProductAliases','ProductVariants','Products',
+                    'Customers','Expenses','UserLogs','Brands','Salesmen','Categories','UnitsOfMeasure'
+                );
+                PRAGMA foreign_keys = ON;
+            ");
+
+            await POSBilling.Data.Seed.DbSeeder.SeedAsync(db);
+
+            MessageBox.Show(
+                $"Factory Reset complete!\n\nA safety backup was saved to:\n{safetyPath}\n\nThe application will now restart with a clean database.",
+                "Factory Reset Complete",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+
+            Application.Restart();
+            Environment.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            UIHelper.ShowError($"Factory Reset failed: {ex.Message}");
+        }
+    }
+
     private async void BtnResetToday_Click(object? sender, EventArgs e)
     {
         var confirm = MessageBox.Show(
@@ -2202,55 +2283,6 @@ public partial class SettingsForm : Form
             catch (Exception ex)
             {
                 UIHelper.ShowError($"Failed to reset sales: {ex.Message}");
-            }
-        }
-    }
-
-    private async void BtnFactoryReset_Click(object? sender, EventArgs e)
-    {
-        var confirm = MessageBox.Show(
-            "CRITICAL WARNING: This will permanently wipe ALL Products, Categories, Brands, Sales, Suppliers, Expenses, and Customers.\n\nOnly the default Admin user will remain.\n\nAre you ABSOLUTELY sure?",
-            "FACTORY RESET", MessageBoxButtons.YesNo, MessageBoxIcon.Stop, MessageBoxDefaultButton.Button2);
-
-        if (confirm == DialogResult.Yes)
-        {
-            var doubleCheck = MessageBox.Show(
-                "Final Confirmation: Are you 100% sure you want to wipe the entire database?",
-                "CONFIRM FACTORY RESET", MessageBoxButtons.YesNo, MessageBoxIcon.Stop, MessageBoxDefaultButton.Button2);
-
-            if (doubleCheck == DialogResult.Yes)
-            {
-                try
-                {
-                    var context = _serviceProvider.GetRequiredService<POSBillingDbContext>();
-                    context.SaleItems.RemoveRange(context.SaleItems);
-                    context.Sales.RemoveRange(context.Sales);
-                    context.Expenses.RemoveRange(context.Expenses);
-                    context.PurchaseItems.RemoveRange(context.PurchaseItems);
-                    context.Purchases.RemoveRange(context.Purchases);
-                    context.Exchanges.RemoveRange(context.Exchanges);
-                    context.Inventories.RemoveRange(context.Inventories);
-                    context.SupplierHistories.RemoveRange(context.SupplierHistories);
-                    context.Products.RemoveRange(context.Products);
-                    context.Categories.RemoveRange(context.Categories);
-                    context.Brands.RemoveRange(context.Brands);
-                    context.Suppliers.RemoveRange(context.Suppliers);
-                    context.Customers.RemoveRange(context.Customers);
-                    context.Salesmen.RemoveRange(context.Salesmen);
-                    context.UserLogs.RemoveRange(context.UserLogs);
-
-                    var nonAdminUsers = context.Users.Where(u => u.Role != UserRole.Owner).ToList();
-                    context.Users.RemoveRange(nonAdminUsers);
-
-                    await context.SaveChangesAsync();
-                    MessageBox.Show("Factory reset completed successfully. The application will now restart.", "System Reset", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    Application.Restart();
-                    Environment.Exit(0);
-                }
-                catch (Exception ex)
-                {
-                    UIHelper.ShowError($"Factory reset failed: {ex.Message}");
-                }
             }
         }
     }
