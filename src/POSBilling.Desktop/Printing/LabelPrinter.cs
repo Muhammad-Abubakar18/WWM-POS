@@ -260,7 +260,7 @@ public class LabelPrinter
 
         if (_request.Settings.ShowPrice)
         {
-            g.DrawString(priceText, priceFont, Brushes.Black, new RectangleF(x, y, w, priceH), centerFmt);
+            DrawPriceLine(g, item, priceFont, new RectangleF(x, y, w, priceH), centered: true);
         }
     }
 
@@ -331,7 +331,7 @@ public class LabelPrinter
         if (_request.Settings.ShowPrice)
         {
             float ph = g.MeasureString(priceText, priceFont, (int)textW, leftNoWrapFmt).Height;
-            g.DrawString(priceText, priceFont, Brushes.Black, new RectangleF(textX, textY, textW, ph), leftNoWrapFmt);
+            DrawPriceLine(g, item, priceFont, new RectangleF(textX, textY, textW, ph), centered: false);
             textY += ph + 1f;
         }
 
@@ -340,6 +340,61 @@ public class LabelPrinter
             float ch = g.MeasureString(item.Code, codeFont, (int)textW, leftNoWrapFmt).Height;
             g.DrawString(item.Code, codeFont, Brushes.DimGray, new RectangleF(textX, textY, textW, ch), leftNoWrapFmt);
         }
+    }
+
+    private void DrawPriceLine(Graphics g, LabelPrintItemDto item, Font priceFont, RectangleF rect, bool centered)
+    {
+        bool hasDiscount = _request.Settings.ShowDiscountedPrice
+            && item.DiscountedPrice.HasValue
+            && item.DiscountedPrice.Value > 0
+            && item.DiscountedPrice.Value < item.SellingPrice;
+
+        if (!hasDiscount)
+        {
+            var fmt = new StringFormat
+            {
+                Alignment = centered ? StringAlignment.Center : StringAlignment.Near,
+                LineAlignment = StringAlignment.Near,
+                Trimming = StringTrimming.EllipsisCharacter,
+                FormatFlags = StringFormatFlags.NoWrap
+            };
+            g.DrawString($"{_request.Currency} {item.SellingPrice:N0}", priceFont, Brushes.Black, rect, fmt);
+            return;
+        }
+
+        using var oldFont = new Font(priceFont.FontFamily, Math.Max(4.5f, priceFont.Size * 0.85f), FontStyle.Regular, GraphicsUnit.Point);
+        string oldText = $"{_request.Currency} {item.SellingPrice:N0}";
+        string newText = $"{_request.Currency} {item.DiscountedPrice!.Value:N0}";
+        float gap = 5f;
+
+        var measFmt = StringFormat.GenericTypographic;
+        SizeF oldSize = g.MeasureString(oldText, oldFont, 500, measFmt);
+        SizeF newSize = g.MeasureString(newText, priceFont, 500, measFmt);
+
+        // If full currency on both exceeds available width (e.g. narrow QR side column), omit currency on the crossed-out price
+        if (oldSize.Width + gap + newSize.Width > rect.Width)
+        {
+            oldText = $"{item.SellingPrice:N0}";
+            oldSize = g.MeasureString(oldText, oldFont, 500, measFmt);
+        }
+
+        float totalW = oldSize.Width + gap + newSize.Width;
+        float startX = centered
+            ? rect.Left + Math.Max(0f, (rect.Width - totalW) / 2f)
+            : rect.Left;
+
+        float oldY = rect.Top + Math.Max(0f, (rect.Height - oldSize.Height) / 2f);
+        float newY = rect.Top + Math.Max(0f, (rect.Height - newSize.Height) / 2f);
+
+        g.DrawString(oldText, oldFont, Brushes.DimGray, new PointF(startX, oldY), measFmt);
+
+        // Crisp diagonal cut line from bottom-left to top-right across the original price
+        using var cutPen = new Pen(Color.Black, 1.1f);
+        g.DrawLine(cutPen,
+            startX - 1f, oldY + oldSize.Height - 1.5f,
+            startX + oldSize.Width + 1f, oldY + 1.5f);
+
+        g.DrawString(newText, priceFont, Brushes.Black, new PointF(startX + oldSize.Width + gap, newY), measFmt);
     }
 
     private static int MmToHundredthsOfInch(int mm)

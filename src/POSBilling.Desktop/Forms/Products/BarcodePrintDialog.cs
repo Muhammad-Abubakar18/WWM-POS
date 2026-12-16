@@ -31,6 +31,10 @@ public sealed class BarcodePrintDialog : Form
     private NumericUpDown _numCodeSizePercent = null!;
     private CheckBox _chkShowStoreName = null!;
     private CheckBox _chkShowPrice = null!;
+    private CheckBox _chkDiscountedPrice = null!;
+    private TextBox _txtBulkPrice = null!;
+    private TextBox _txtBulkDiscPrice = null!;
+    private Button _btnApplyBulkPrices = null!;
     private DataGridView _gridItems = null!;
     private PictureBox _picPreview = null!;
     private Label _lblPreviewInfo = null!;
@@ -213,7 +217,7 @@ public sealed class BarcodePrintDialog : Form
         {
             Text = "Label Format && Printer",
             Dock = DockStyle.Top,
-            Height = 166,
+            Height = 202,
             ForeColor = AppTheme.TextPrimary,
             BackColor = AppTheme.BackgroundPanel,
             Padding = new Padding(10, 6, 10, 6)
@@ -223,36 +227,46 @@ public sealed class BarcodePrintDialog : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             Margin = new Padding(0)
         };
         optionsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
         optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
         optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
-        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+        optionsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
 
-        // Row 0: Code Type + Store/Price toggles
+        // Row 0: Code Type + Store/Price/Discount toggles
         var row1Flow = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
+            WrapContents = false,
             Margin = new Padding(0, 0, 0, 4)
         };
 
-        _rdoBarcode = new RadioButton { Text = "Barcode (Code 128)", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 12, 2), UseMnemonic = false };
-        _rdoQr = new RadioButton { Text = "QR Code", AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 16, 2), UseMnemonic = false };
+        _rdoBarcode = new RadioButton { Text = "Barcode (128)", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 10, 2), UseMnemonic = false };
+        _rdoQr = new RadioButton { Text = "QR Code", AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 12, 2), UseMnemonic = false };
         _rdoBarcode.CheckedChanged += (_, __) => RefreshPreview();
         _rdoQr.CheckedChanged += (_, __) => RefreshPreview();
 
-        _chkShowStoreName = new CheckBox { Text = "Store Name", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 12, 2), UseMnemonic = false };
-        _chkShowPrice = new CheckBox { Text = "Price", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 0, 2), UseMnemonic = false };
+        _chkShowStoreName = new CheckBox { Text = "Store Name", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 10, 2), UseMnemonic = false };
+        _chkShowPrice = new CheckBox { Text = "Price", AutoSize = true, Checked = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 10, 2), UseMnemonic = false };
+        _chkDiscountedPrice = new CheckBox { Text = "Discount Price", AutoSize = true, Checked = false, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 0, 2), UseMnemonic = false };
         _chkShowStoreName.CheckedChanged += (_, __) => RefreshPreview();
         _chkShowPrice.CheckedChanged += (_, __) => RefreshPreview();
+        _chkDiscountedPrice.CheckedChanged += (_, __) =>
+        {
+            if (_gridItems?.Columns["ColDiscPrice"] != null)
+                _gridItems.Columns["ColDiscPrice"].Visible = _chkDiscountedPrice.Checked;
+            if (_txtBulkDiscPrice != null)
+                _txtBulkDiscPrice.Enabled = _chkDiscountedPrice.Checked;
+            RefreshPreview();
+        };
 
-        row1Flow.Controls.AddRange(new Control[] { _rdoBarcode, _rdoQr, _chkShowStoreName, _chkShowPrice });
+        row1Flow.Controls.AddRange(new Control[] { _rdoBarcode, _rdoQr, _chkShowStoreName, _chkShowPrice, _chkDiscountedPrice });
 
         // Row 1: Printer selector on its own clean row
         var row2Table = new TableLayoutPanel
@@ -371,10 +385,51 @@ public sealed class BarcodePrintDialog : Form
         _numPriceFontSize.ValueChanged += (_, __) => RefreshPreview();
         _numCodeSizePercent.ValueChanged += (_, __) => RefreshPreview();
 
+        // Row 4: Bulk Price & Discount Price override for all selected rows
+        var row5Flow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Margin = new Padding(0, 2, 0, 0)
+        };
+
+        row5Flow.Controls.Add(new Label { Text = "All Price:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
+        _txtBulkPrice = new TextBox
+        {
+            Width = 85,
+            BackColor = AppTheme.BackgroundDark,
+            ForeColor = AppTheme.TextPrimary,
+            BorderStyle = BorderStyle.FixedSingle,
+            Margin = new Padding(0, 3, 12, 2)
+        };
+        row5Flow.Controls.Add(_txtBulkPrice);
+
+        row5Flow.Controls.Add(new Label { Text = "All Disc. Price:", AutoSize = true, ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 6, 4, 0) });
+        _txtBulkDiscPrice = new TextBox
+        {
+            Width = 85,
+            Enabled = false,
+            BackColor = AppTheme.BackgroundDark,
+            ForeColor = AppTheme.TextPrimary,
+            BorderStyle = BorderStyle.FixedSingle,
+            Margin = new Padding(0, 3, 12, 2)
+        };
+        row5Flow.Controls.Add(_txtBulkDiscPrice);
+
+        _btnApplyBulkPrices = MakeToolbarButton("Apply to Selected", false);
+        _btnApplyBulkPrices.Margin = new Padding(0);
+        _btnApplyBulkPrices.Click += (_, __) => ApplyBulkPricesToSelected();
+        _txtBulkPrice.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyBulkPricesToSelected(); e.SuppressKeyPress = true; } };
+        _txtBulkDiscPrice.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyBulkPricesToSelected(); e.SuppressKeyPress = true; } };
+        row5Flow.Controls.Add(_btnApplyBulkPrices);
+
         optionsTable.Controls.Add(row1Flow, 0, 0);
         optionsTable.Controls.Add(row2Table, 0, 1);
         optionsTable.Controls.Add(row3Flow, 0, 2);
         optionsTable.Controls.Add(row4Flow, 0, 3);
+        optionsTable.Controls.Add(row5Flow, 0, 4);
         grpOptions.Controls.Add(optionsTable);
 
         // Toolbar (compact labels so all 4 buttons fit cleanly side-by-side)
@@ -427,12 +482,13 @@ public sealed class BarcodePrintDialog : Form
         _gridItems.DefaultCellStyle.ForeColor = AppTheme.TextPrimary;
         _gridItems.DefaultCellStyle.Font = new Font("Segoe UI", 9.5f);
 
-        _gridItems.Columns.Add(new DataGridViewCheckBoxColumn { Name = "ColSelect", HeaderText = "Print", FillWeight = 9, MinimumWidth = 38 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColItem", HeaderText = "Product / Variant", ReadOnly = true, FillWeight = 32, MinimumWidth = 100 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColCode", HeaderText = "Barcode / SKU", FillWeight = 27, MinimumWidth = 95 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColPrice", HeaderText = "Price", ReadOnly = true, FillWeight = 14, MinimumWidth = 60 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColStock", HeaderText = "Stock", ReadOnly = true, FillWeight = 9, MinimumWidth = 42 });
-        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColQty", HeaderText = "Qty", FillWeight = 9, MinimumWidth = 42 });
+        _gridItems.Columns.Add(new DataGridViewCheckBoxColumn { Name = "ColSelect", HeaderText = "Print", FillWeight = 8, MinimumWidth = 38 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColItem", HeaderText = "Product / Variant", ReadOnly = true, FillWeight = 30, MinimumWidth = 100 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColCode", HeaderText = "Barcode / SKU", FillWeight = 25, MinimumWidth = 95 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColPrice", HeaderText = "Price", ReadOnly = false, FillWeight = 13, MinimumWidth = 60 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColDiscPrice", HeaderText = "Disc. Price", Visible = false, FillWeight = 13, MinimumWidth = 65 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColStock", HeaderText = "Stock", ReadOnly = true, FillWeight = 8, MinimumWidth = 42 });
+        _gridItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColQty", HeaderText = "Qty", FillWeight = 8, MinimumWidth = 42 });
 
         _gridItems.CurrentCellDirtyStateChanged += (_, __) =>
         {
@@ -576,7 +632,8 @@ public sealed class BarcodePrintDialog : Form
                 item.IsSelected,
                 label,
                 item.Code,
-                $"{_currency} {item.SellingPrice:N0}",
+                item.SellingPrice.ToString("0.##"),
+                item.DiscountedPrice.HasValue ? item.DiscountedPrice.Value.ToString("0.##") : "",
                 item.CurrentStock,
                 item.PrintQuantity);
             _gridItems.Rows[idx].Tag = item;
@@ -593,12 +650,93 @@ public sealed class BarcodePrintDialog : Form
         item.IsSelected = Convert.ToBoolean(row.Cells["ColSelect"].Value ?? false);
         item.Code = (row.Cells["ColCode"].Value?.ToString() ?? string.Empty).Trim();
 
+        var priceRaw = row.Cells["ColPrice"].Value?.ToString()?.Trim();
+        if (decimal.TryParse(priceRaw, out decimal priceVal) && priceVal >= 0)
+        {
+            item.SellingPrice = priceVal;
+        }
+        else
+        {
+            row.Cells["ColPrice"].Value = item.SellingPrice.ToString("0.##");
+        }
+
+        var discRaw = row.Cells["ColDiscPrice"].Value?.ToString()?.Trim();
+        if (string.IsNullOrWhiteSpace(discRaw))
+        {
+            item.DiscountedPrice = null;
+        }
+        else if (decimal.TryParse(discRaw, out decimal discVal) && discVal > 0 && discVal < item.SellingPrice)
+        {
+            item.DiscountedPrice = discVal;
+        }
+        else
+        {
+            UIHelper.ShowWarning($"Discounted price must be greater than 0 and less than selling price ({item.SellingPrice:N0}).");
+            item.DiscountedPrice = null;
+            row.Cells["ColDiscPrice"].Value = "";
+        }
+
         if (int.TryParse(row.Cells["ColQty"].Value?.ToString(), out int qty) && qty >= 0)
             item.PrintQuantity = qty;
         else
             row.Cells["ColQty"].Value = item.PrintQuantity;
 
         UpdateTotalStickers();
+        RefreshPreview();
+    }
+
+    private void ApplyBulkPricesToSelected()
+    {
+        bool hasBulkPrice = !string.IsNullOrWhiteSpace(_txtBulkPrice.Text);
+        bool hasBulkDisc = !string.IsNullOrWhiteSpace(_txtBulkDiscPrice.Text);
+
+        if (!hasBulkPrice && !hasBulkDisc)
+        {
+            UIHelper.ShowWarning("Enter a Price and/or Disc. Price above to apply to selected rows.");
+            return;
+        }
+
+        decimal bulkPrice = 0m;
+        if (hasBulkPrice && (!decimal.TryParse(_txtBulkPrice.Text.Trim(), out bulkPrice) || bulkPrice < 0))
+        {
+            UIHelper.ShowWarning("Please enter a valid non-negative Price.");
+            _txtBulkPrice.Focus();
+            return;
+        }
+
+        decimal bulkDisc = 0m;
+        if (hasBulkDisc && (!decimal.TryParse(_txtBulkDiscPrice.Text.Trim(), out bulkDisc) || bulkDisc <= 0))
+        {
+            UIHelper.ShowWarning("Please enter a valid positive Discounted Price.");
+            _txtBulkDiscPrice.Focus();
+            return;
+        }
+
+        foreach (DataGridViewRow row in _gridItems.Rows)
+        {
+            if (row.Tag is not LabelPrintItemDto item || !item.IsSelected) continue;
+
+            if (hasBulkPrice)
+            {
+                item.SellingPrice = bulkPrice;
+                row.Cells["ColPrice"].Value = bulkPrice.ToString("0.##");
+            }
+
+            if (hasBulkDisc)
+            {
+                if (bulkDisc < item.SellingPrice)
+                {
+                    item.DiscountedPrice = bulkDisc;
+                    row.Cells["ColDiscPrice"].Value = bulkDisc.ToString("0.##");
+                }
+                else
+                {
+                    UIHelper.ShowWarning($"Discounted price ({bulkDisc:N0}) must be less than Price ({item.SellingPrice:N0}).");
+                    return;
+                }
+            }
+        }
+
         RefreshPreview();
     }
 
@@ -700,6 +838,7 @@ public sealed class BarcodePrintDialog : Form
                 DefaultCodeType = _rdoQr.Checked ? BarcodeCodeType.QrCode : BarcodeCodeType.Barcode128,
                 ShowStoreName = _chkShowStoreName.Checked,
                 ShowPrice = _chkShowPrice.Checked,
+                ShowDiscountedPrice = _chkDiscountedPrice.Checked,
                 ProductFontSize = (float)_numProductFontSize.Value,
                 PriceFontSize = (float)_numPriceFontSize.Value,
                 CodeSizePercent = (int)_numCodeSizePercent.Value,
@@ -737,6 +876,7 @@ public sealed class BarcodePrintDialog : Form
                 VariantLabel = target.VariantLabel,
                 Code = isSampleCode ? "WWM-SAMPLE01" : target.Code,
                 SellingPrice = target.SellingPrice,
+                DiscountedPrice = target.DiscountedPrice ?? (_chkDiscountedPrice.Checked && target.SellingPrice > 0 ? Math.Round(target.SellingPrice * 0.8m, 0) : null),
                 CurrentStock = target.CurrentStock,
                 PrintQuantity = 1,
                 IsSelected = true
