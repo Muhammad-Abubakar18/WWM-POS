@@ -41,7 +41,21 @@ public class SalesmanRepository : ISalesmanRepository
 
     public async Task UpdateAsync(Salesman salesman)
     {
-        _context.Salesmen.Update(salesman);
+        var tracked = _context.Salesmen.Local.FirstOrDefault(s => s.Id == salesman.Id);
+        if (tracked != null)
+        {
+            tracked.Name = salesman.Name;
+            tracked.Phone = salesman.Phone;
+            tracked.Email = salesman.Email;
+            tracked.CommissionRate = salesman.CommissionRate;
+            tracked.IsActive = salesman.IsActive;
+        }
+        else
+        {
+            salesman.Sales = new List<Sale>();
+            _context.Attach(salesman);
+            _context.Entry(salesman).State = EntityState.Modified;
+        }
         await _context.SaveChangesAsync();
     }
 }

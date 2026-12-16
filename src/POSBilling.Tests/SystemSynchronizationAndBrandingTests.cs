@@ -273,4 +273,22 @@ public class SystemSynchronizationAndBrandingTests
             Assert.Equal(4300m, summary.NetProfit);
         }
     }
+
+    [Fact]
+    public async Task SalesmanService_CreateUpdateDelete_OnSameDbContext_DoesNotThrowTrackingConflict()
+    {
+        var (context, connection) = CreateInMemoryDbContext();
+        using (connection)
+        using (context)
+        {
+            var service = new SalesmanService(new SalesmanRepository(context));
+
+            var created = await service.CreateAsync(new CreateSalesmanDto("Ali Khan", "03001234567", null, 5m));
+            await service.UpdateAsync(created.Id, new CreateSalesmanDto("Ali Khan Updated", "03009999999", "ali@wwm.com", 7.5m));
+            await service.DeleteAsync(created.Id);
+
+            var allActive = (await service.GetAllAsync()).ToList();
+            Assert.Empty(allActive);
+        }
+    }
 }
