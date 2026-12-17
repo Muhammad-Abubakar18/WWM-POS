@@ -132,10 +132,10 @@ public class UpdateSaleValidationTests
     }
 
     [Fact]
-    public async Task UpdateSale_PriceLessThanBasePrice_ThrowsInvalidOperationException()
+    public async Task UpdateSale_PriceLessThanPurchasePrice_ThrowsInvalidOperationException()
     {
-        // Base SellingPrice = 50
-        // User tries to set UnitPrice = 40
+        // PurchasePrice = 30, SellingPrice = 50
+        // User tries to set UnitPrice = 25 (below PurchasePrice 30)
         var (context, connection) = CreateInMemoryDbContext();
         using (connection)
         using (context)
@@ -177,7 +177,7 @@ public class UpdateSaleValidationTests
 
             var createdSale = await saleService.CreateSaleAsync(saleDto);
 
-            // Try to update receipt with UnitPrice = 40 (less than base price 50)
+            // Try to update receipt with UnitPrice = 25 (less than purchase price 30)
             var updateDto = new UpdateSaleDto(
                 createdSale.Id,
                 CustomerName: "Customer A",
@@ -187,13 +187,13 @@ public class UpdateSaleValidationTests
                 OrderType: OrderType.WalkIn,
                 DiscountAmount: 0m,
                 TaxPercent: 0m,
-                PaidAmount: 80m,
+                PaidAmount: 50m,
                 Items: new List<UpdateSaleItemDto>
                 {
                     new UpdateSaleItemDto(
                         Id: createdSale.Items[0].Id,
                         Quantity: 2,
-                        UnitPrice: 40m, // Invalid: less than base price 50
+                        UnitPrice: 25m, // Invalid: less than purchase price 30
                         DiscountPercent: 0m,
                         CustomPrices: null,
                         UnitCost: 30m,
@@ -211,7 +211,88 @@ public class UpdateSaleValidationTests
             );
 
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => saleService.UpdateSaleAsync(updateDto));
-            Assert.Contains("cannot be less than base price", ex.Message);
+            Assert.Contains("cannot be less than purchase price", ex.Message);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateSale_PriceBetweenPurchaseAndSellingPrice_Succeeds()
+    {
+        // PurchasePrice = 30, SellingPrice = 50 -> UnitPrice = 40 is allowed
+        var (context, connection) = CreateInMemoryDbContext();
+        using (connection)
+        using (context)
+        {
+            var product = new Product
+            {
+                Id = 1,
+                CategoryId = 1,
+                Name = "Dumbbell 2kg",
+                PurchasePrice = 30m,
+                SellingPrice = 50m,
+                CurrentStock = 10
+            };
+            context.Products.Add(product);
+            context.SaveChanges();
+
+            var saleRepo = new SaleRepository(context);
+            var productRepo = new ProductRepository(context);
+            var saleService = new SaleService(saleRepo, productRepo, context);
+
+            var createdSale = await saleService.CreateSaleAsync(new CreateSaleDto(
+                CustomerId: null,
+                CustomerName: "Customer A",
+                CustomerPhone: null,
+                UserId: 1,
+                SalesmanId: null,
+                Items: new List<CreateSaleItemDto>
+                {
+                    new CreateSaleItemDto(ProductId: 1, Quantity: 2, UnitPrice: 50m, DiscountPercent: 0)
+                },
+                DiscountAmount: 0m,
+                TaxPercent: 0m,
+                PaidAmount: 100m,
+                PaymentMethod: PaymentMethod.Cash,
+                OrderType: OrderType.WalkIn,
+                Notes: null,
+                HasReceipt: true
+            ));
+
+            var updateDto = new UpdateSaleDto(
+                createdSale.Id,
+                CustomerName: "Customer A",
+                CustomerPhone: null,
+                SalesmanId: null,
+                PaymentMethod: PaymentMethod.Cash,
+                OrderType: OrderType.WalkIn,
+                DiscountAmount: 0m,
+                TaxPercent: 0m,
+                PaidAmount: 80m,
+                Items: new List<UpdateSaleItemDto>
+                {
+                    new UpdateSaleItemDto(
+                        Id: createdSale.Items[0].Id,
+                        Quantity: 2,
+                        UnitPrice: 40m, // Valid: >= PurchasePrice (30) and < SellingPrice (50)
+                        DiscountPercent: 0m,
+                        CustomPrices: null,
+                        UnitCost: 30m,
+                        OutsourceSupplier: null,
+                        IsCostSettled: false,
+                        ProductId: 1,
+                        ProductVariantId: null,
+                        ProductName: "Dumbbell 2kg",
+                        SelectedSize: null,
+                        SelectedColor: null,
+                        IsOutsourced: false,
+                        OutsourceItemName: null
+                    )
+                }
+            );
+
+            var updated = await saleService.UpdateSaleAsync(updateDto);
+            Assert.Equal(40m, updated.Items[0].UnitPrice);
+            Assert.Equal(80m, updated.TotalAmount);
         }
     }
 
@@ -306,7 +387,7 @@ public class UpdateSaleValidationTests
     }
 
     [Fact]
-    public async Task CreateSale_PriceBelowBasePrice_ThrowsInvalidOperationException()
+    public async Task CreateSale_PriceBelowPurchasePrice_ThrowsInvalidOperationException()
     {
         var (context, connection) = CreateInMemoryDbContext();
         using (connection)
@@ -336,11 +417,11 @@ public class UpdateSaleValidationTests
                 SalesmanId: null,
                 Items: new List<CreateSaleItemDto>
                 {
-                    new CreateSaleItemDto(ProductId: 1, Quantity: 1, UnitPrice: 40m, DiscountPercent: 0) // Below 50
+                    new CreateSaleItemDto(ProductId: 1, Quantity: 1, UnitPrice: 15m, DiscountPercent: 0) // Below PurchasePrice 20
                 },
                 DiscountAmount: 0m,
                 TaxPercent: 0m,
-                PaidAmount: 40m,
+                PaidAmount: 15m,
                 PaymentMethod: PaymentMethod.Cash,
                 OrderType: OrderType.WalkIn,
                 Notes: null,
@@ -348,7 +429,55 @@ public class UpdateSaleValidationTests
             );
 
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => saleService.CreateSaleAsync(saleDto));
-            Assert.Contains("cannot be less than base price", ex.Message);
+            Assert.Contains("cannot be less than purchase price", ex.Message);
+        }
+    }
+
+    [Fact]
+    public async Task CreateSale_PriceBetweenPurchaseAndSellingPrice_Succeeds()
+    {
+        var (context, connection) = CreateInMemoryDbContext();
+        using (connection)
+        using (context)
+        {
+            var product = new Product
+            {
+                Id = 1,
+                CategoryId = 1,
+                Name = "Grip Tape",
+                PurchasePrice = 20m,
+                SellingPrice = 50m,
+                CurrentStock = 10
+            };
+            context.Products.Add(product);
+            context.SaveChanges();
+
+            var saleRepo = new SaleRepository(context);
+            var productRepo = new ProductRepository(context);
+            var saleService = new SaleService(saleRepo, productRepo, context);
+
+            var saleDto = new CreateSaleDto(
+                CustomerId: null,
+                CustomerName: "Customer A",
+                CustomerPhone: null,
+                UserId: 1,
+                SalesmanId: null,
+                Items: new List<CreateSaleItemDto>
+                {
+                    new CreateSaleItemDto(ProductId: 1, Quantity: 2, UnitPrice: 40m, DiscountPercent: 0) // Between 20 and 50
+                },
+                DiscountAmount: 0m,
+                TaxPercent: 0m,
+                PaidAmount: 80m,
+                PaymentMethod: PaymentMethod.Cash,
+                OrderType: OrderType.WalkIn,
+                Notes: null,
+                HasReceipt: true
+            );
+
+            var sale = await saleService.CreateSaleAsync(saleDto);
+            Assert.Equal(80m, sale.TotalAmount);
+            Assert.Equal(40m, sale.Items[0].UnitPrice);
         }
     }
 
@@ -458,7 +587,7 @@ public class UpdateSaleValidationTests
     }
 
     [Fact]
-    public async Task ProcessExchange_ReplacementBelowBasePrice_ThrowsInvalidOperationException()
+    public async Task ProcessExchange_ReplacementBelowPurchasePrice_ThrowsInvalidOperationException()
     {
         var (context, connection) = CreateInMemoryDbContext();
         using (connection)
@@ -481,12 +610,54 @@ public class UpdateSaleValidationTests
                 UserId: 1,
                 Quantity: 1,
                 OriginalUnitPrice: 50m,
-                NewUnitPrice: 60m, // Below base price 80!
+                NewUnitPrice: 35m, // Below purchase price 40!
                 Notes: "Test exchange"
             );
 
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => exchangeService.ProcessExchangeAsync(exDto));
-            Assert.Contains("cannot be less than base price", ex.Message);
+            Assert.Contains("cannot be less than purchase price", ex.Message);
+        }
+    }
+
+    [Fact]
+    public async Task ProcessExchange_ReplacementBetweenPurchaseAndSellingPrice_Succeeds()
+    {
+        var (context, connection) = CreateInMemoryDbContext();
+        using (connection)
+        using (context)
+        {
+            var p1 = new Product { Id = 1, CategoryId = 1, Name = "Item A", PurchasePrice = 20m, SellingPrice = 50m, CurrentStock = 10 };
+            var p2 = new Product { Id = 2, CategoryId = 1, Name = "Item B", PurchasePrice = 40m, SellingPrice = 80m, CurrentStock = 10 };
+            context.Products.AddRange(p1, p2);
+            context.SaveChanges();
+
+            var saleRepo = new SaleRepository(context);
+            var productRepo = new ProductRepository(context);
+            var saleService = new SaleService(saleRepo, productRepo, context);
+            var createdSale = await saleService.CreateSaleAsync(new CreateSaleDto(
+                CustomerId: null, CustomerName: "Buyer", CustomerPhone: null, UserId: 1, SalesmanId: null,
+                Items: new List<CreateSaleItemDto> { new CreateSaleItemDto(ProductId: 1, Quantity: 1, UnitPrice: 50m, DiscountPercent: 0) },
+                DiscountAmount: 0m, TaxPercent: 0m, PaidAmount: 50m,
+                PaymentMethod: PaymentMethod.Cash, OrderType: OrderType.WalkIn, Notes: null, HasReceipt: true));
+
+            var exchangeRepo = new ExchangeRepository(context);
+            var exchangeService = new ExchangeService(exchangeRepo, productRepo, context);
+
+            var exDto = new CreateExchangeDto(
+                OriginalSaleItemId: createdSale.Items[0].Id,
+                OriginalProductId: 1,
+                NewProductId: 2,
+                CustomerId: null,
+                UserId: 1,
+                Quantity: 1,
+                OriginalUnitPrice: 50m,
+                NewUnitPrice: 60m, // Valid: >= PurchasePrice 40 and < SellingPrice 80
+                Notes: "Test exchange"
+            );
+
+            var result = await exchangeService.ProcessExchangeAsync(exDto);
+            Assert.Equal(60m, result.NewUnitPrice);
+            Assert.Equal(10m, result.PriceDifference);
         }
     }
 

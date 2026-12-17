@@ -1076,7 +1076,7 @@ public partial class BillingForm : Form
                     SelectedSize = product.Size,
                     ProductName = product.Name,
                     Quantity = 1,
-                    BasePrice = product.SellingPrice,
+                    BasePrice = product.PurchasePrice,
                     UnitPrice = isCustomerMode ? null : product.SellingPrice
                 });
             }
@@ -1131,6 +1131,7 @@ public partial class BillingForm : Form
             var vDetails = string.Join(", ", new[] { vColor, vSize }.Where(s => !string.IsNullOrEmpty(s)));
             var displayName = string.IsNullOrEmpty(vDetails) ? product.Name : $"{product.Name} ({vDetails})";
             decimal itemPrice = product.SellingPrice + (variant.AdditionalPrice ?? 0m);
+            decimal purchaseFloor = variant.PurchasePrice is > 0 ? variant.PurchasePrice.Value : product.PurchasePrice;
 
             _cart.Add(new CartItem
             {
@@ -1140,7 +1141,7 @@ public partial class BillingForm : Form
                 SelectedSize = variant.Size,
                 ProductName = displayName,
                 Quantity = 1,
-                BasePrice = itemPrice,
+                BasePrice = purchaseFloor,
                 UnitPrice = isCustomerMode ? null : itemPrice
             });
         }

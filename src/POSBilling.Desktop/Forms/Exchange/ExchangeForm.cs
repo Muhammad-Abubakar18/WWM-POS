@@ -651,10 +651,10 @@ public sealed class ExchangeForm : Form
                 var txt = _txtUnitPrice.Text.Trim();
                 if (!string.IsNullOrEmpty(txt) && decimal.TryParse(txt, out decimal val))
                 {
-                    if (val < pItem.Product.SellingPrice)
+                    if (pItem.Product.PurchasePrice > 0 && val < pItem.Product.PurchasePrice)
                     {
-                        // Silently auto-replace with base product price if entered price is lower than base price
-                        _txtUnitPrice.Text = pItem.Product.SellingPrice.ToString("0.##");
+                        // Silently auto-replace with purchase price floor if entered price is lower than purchase price
+                        _txtUnitPrice.Text = pItem.Product.PurchasePrice.ToString("0.##");
                     }
                 }
             }
@@ -1107,22 +1107,13 @@ public sealed class ExchangeForm : Form
             return;
         }
 
-        // Silent replacement if user price is empty or less than base product price
+        // Default to selling price when blank; enforce purchase price floor when entered
         decimal unitPrice = prod.SellingPrice;
         if (decimal.TryParse(_txtUnitPrice.Text.Trim(), out decimal enteredPrice))
         {
-            if (enteredPrice >= prod.SellingPrice)
-            {
-                unitPrice = enteredPrice;
-            }
-            else
-            {
-                unitPrice = prod.SellingPrice;
-            }
-        }
-        else
-        {
-            unitPrice = prod.SellingPrice;
+            unitPrice = (prod.PurchasePrice > 0 && enteredPrice < prod.PurchasePrice)
+                ? prod.PurchasePrice
+                : enteredPrice;
         }
 
         var existing = _replacementBasket.FirstOrDefault(b => b.ProductId == prod.Id && b.UnitPrice == unitPrice);
@@ -1136,7 +1127,7 @@ public sealed class ExchangeForm : Form
             }
             existing.Quantity = newQty;
             existing.UnitPrice = unitPrice;
-            existing.BasePrice = prod.SellingPrice;
+            existing.BasePrice = prod.PurchasePrice;
             existing.OriginalProductId = _selectedItem.ProductId ?? 0;
             existing.OriginalProductName = _selectedItem.ProductName;
         }
@@ -1154,7 +1145,7 @@ public sealed class ExchangeForm : Form
                 ProductName = prod.Name,
                 OriginalProductId = _selectedItem.ProductId ?? 0,
                 OriginalProductName = _selectedItem.ProductName,
-                BasePrice = prod.SellingPrice,
+                BasePrice = prod.PurchasePrice,
                 UnitPrice = unitPrice,
                 Quantity = qty,
                 MaxAvailableStock = prod.CurrentStock

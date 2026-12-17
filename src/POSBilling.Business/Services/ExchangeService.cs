@@ -189,9 +189,9 @@ public class ExchangeService : IExchangeService
                 throw new InvalidOperationException(
                     $"Insufficient stock for '{newProduct.Name}'. Available: {newProduct.CurrentStock}");
 
-            if (newProduct.SellingPrice > 0 && dto.NewUnitPrice < newProduct.SellingPrice)
+            if (newProduct.PurchasePrice > 0 && dto.NewUnitPrice < newProduct.PurchasePrice)
                 throw new InvalidOperationException(
-                    $"Replacement unit price ({dto.NewUnitPrice}) for '{newProduct.Name}' cannot be less than base price ({newProduct.SellingPrice}).");
+                    $"Replacement unit price ({dto.NewUnitPrice}) for '{newProduct.Name}' cannot be less than purchase price ({newProduct.PurchasePrice}).");
 
             // Deduct stock for new item (being given to customer)
             int newSBefore = newProduct.CurrentStock;
@@ -326,9 +326,9 @@ public class ExchangeService : IExchangeService
                 throw new InvalidOperationException($"Insufficient stock for '{newProduct.Name}'. Available: {newProduct.CurrentStock}, Requested: {rep.Quantity}");
             }
 
-            if (newProduct.SellingPrice > 0 && rep.UnitPrice < newProduct.SellingPrice)
+            if (newProduct.PurchasePrice > 0 && rep.UnitPrice < newProduct.PurchasePrice)
             {
-                throw new InvalidOperationException($"Replacement unit price ({rep.UnitPrice}) for '{newProduct.Name}' cannot be less than base price ({newProduct.SellingPrice}).");
+                throw new InvalidOperationException($"Replacement unit price ({rep.UnitPrice}) for '{newProduct.Name}' cannot be less than purchase price ({newProduct.PurchasePrice}).");
             }
 
             // Deduct stock for new product

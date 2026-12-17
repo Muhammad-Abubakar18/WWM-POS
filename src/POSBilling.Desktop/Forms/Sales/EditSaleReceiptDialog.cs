@@ -626,12 +626,12 @@ public sealed class EditSaleReceiptDialog : Form
                     if (item.ProductVariantId.HasValue && prod.Variants != null)
                     {
                         var variant = prod.Variants.FirstOrDefault(v => v.Id == item.ProductVariantId.Value);
-                        basePrice = prod.SellingPrice + (variant?.AdditionalPrice ?? 0m);
+                        basePrice = variant?.PurchasePrice is > 0 ? variant.PurchasePrice.Value : prod.PurchasePrice;
                         availStock = item.Quantity + (variant?.CurrentStock ?? 0);
                     }
                     else
                     {
-                        basePrice = prod.SellingPrice;
+                        basePrice = prod.PurchasePrice;
                         availStock = item.Quantity + prod.CurrentStock;
                     }
                 }
@@ -770,9 +770,10 @@ public sealed class EditSaleReceiptDialog : Form
                     else
                     {
                         var vLabel = $"{prod.Name} ({(vItem.Variant.Color ?? "")} {(vItem.Variant.Size ?? "")})".Trim();
-                        var vBasePrice = prod.SellingPrice + (vItem.Variant.AdditionalPrice ?? 0m);
-                        var vPrice = vItem.CustomPrice > 0 ? vItem.CustomPrice : vBasePrice;
-                        if (vPrice < vBasePrice) vPrice = vBasePrice;
+                        var vPurchaseFloor = vItem.Variant.PurchasePrice is > 0 ? vItem.Variant.PurchasePrice.Value : prod.PurchasePrice;
+                        var vDefaultPrice = prod.SellingPrice + (vItem.Variant.AdditionalPrice ?? 0m);
+                        var vPrice = vItem.CustomPrice > 0 ? vItem.CustomPrice : vDefaultPrice;
+                        if (vPurchaseFloor > 0 && vPrice < vPurchaseFloor) vPrice = vPurchaseFloor;
 
                         _itemRows.Add(new ItemRowModel
                         {
@@ -786,7 +787,7 @@ public sealed class EditSaleReceiptDialog : Form
                             UnitPrice = vPrice,
                             DiscountPercent = 0,
                             CustomPrices = vItem.CustomPrice > 0 ? vItem.CustomPrice.ToString("0") : null,
-                            BasePrice = vBasePrice,
+                            BasePrice = vPurchaseFloor,
                             AvailableStock = vItem.Variant.CurrentStock,
                             OriginalQuantity = 0
                         });
@@ -827,7 +828,7 @@ public sealed class EditSaleReceiptDialog : Form
                     Quantity = 1,
                     UnitPrice = prod.SellingPrice,
                     DiscountPercent = 0,
-                    BasePrice = prod.SellingPrice,
+                    BasePrice = prod.PurchasePrice,
                     AvailableStock = prod.CurrentStock,
                     OriginalQuantity = 0
                 });
@@ -897,7 +898,7 @@ public sealed class EditSaleReceiptDialog : Form
             {
                 if (!row.IsOutsourced && row.BasePrice > 0 && p < row.BasePrice)
                 {
-                    UIHelper.ShowWarning($"Price cannot be less than base price of {UIHelper.FormatCurrency(row.BasePrice)}. Replaced with base price.");
+                    UIHelper.ShowWarning($"Price cannot be less than purchase price of {UIHelper.FormatCurrency(row.BasePrice)}. Replaced with purchase price.");
                     p = row.BasePrice;
                     gridRow.Cells["ColPrice"].Value = p % 1 == 0 ? p.ToString("0") : p.ToString("0.##");
                 }

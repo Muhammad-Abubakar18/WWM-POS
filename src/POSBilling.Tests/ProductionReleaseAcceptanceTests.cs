@@ -268,7 +268,7 @@ public class ProductionReleaseAcceptanceTests
             }
             // Stock now: p1 = 8, v1 = 2 (p2 = 2)
 
-            // 1B. ATOMICITY on UpdateSaleAsync: fail on base price violation AFTER mutating item 1 & removing item 2
+            // 1B. ATOMICITY on UpdateSaleAsync: fail on purchase price floor violation AFTER mutating item 1 & removing item 2
             using (var db = new POSBillingDbContext(CreateFileDbOptions(dbPath)))
             {
                 var svc = new SaleService(new SaleRepository(db), new ProductRepository(db), db);
@@ -278,7 +278,7 @@ public class ProductionReleaseAcceptanceTests
                     DiscountAmount: 0, TaxPercent: 0, PaidAmount: 0m,
                     Items: new List<UpdateSaleItemDto>
                     {
-                        new(item1Id, 5, 2000m, 0, ProductId: p1Id, ProductName: "Cricket Bat") // 2000 < base price 2500!
+                        new(item1Id, 5, 1400m, 0, ProductId: p1Id, ProductName: "Cricket Bat") // 1400 < purchase price 1500!
                     })));
             }
 

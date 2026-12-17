@@ -116,20 +116,20 @@ public class SaleService : ISaleService
                     throw new InvalidOperationException($"Insufficient stock for '{product.Name}'. Available in stock: {product.CurrentStock}, requested: {item.Quantity}.");
             }
 
-            decimal basePrice = product.SellingPrice;
+            decimal purchaseFloor = product.PurchasePrice;
             if (item.ProductVariantId.HasValue && item.ProductVariantId.Value > 0)
             {
                 var v = activeVariants.FirstOrDefault(pv => pv.Id == item.ProductVariantId.Value)
                     ?? await _context.ProductVariants.FirstOrDefaultAsync(pv => pv.Id == item.ProductVariantId.Value);
-                if (v != null)
+                if (v != null && v.PurchasePrice is > 0)
                 {
-                    basePrice = product.SellingPrice + (v.AdditionalPrice ?? 0m);
+                    purchaseFloor = v.PurchasePrice.Value;
                 }
             }
 
-            if (basePrice > 0 && item.UnitPrice < basePrice)
+            if (purchaseFloor > 0 && item.UnitPrice < purchaseFloor)
             {
-                throw new InvalidOperationException($"Unit price ({item.UnitPrice}) for '{product.Name}' cannot be less than base price ({basePrice}).");
+                throw new InvalidOperationException($"Unit price ({item.UnitPrice}) for '{product.Name}' cannot be less than purchase price ({purchaseFloor}).");
             }
 
             if (item.VariantBreakdown != null && item.VariantBreakdown.Count > 0)
@@ -140,11 +140,11 @@ public class SaleService : ISaleService
                         ?? await _context.ProductVariants.FirstOrDefaultAsync(v => v.Id == vb.ProductVariantId && v.ProductId == item.ProductId);
                     if (variant != null)
                     {
-                        decimal vBasePrice = product.SellingPrice + (variant.AdditionalPrice ?? 0m);
-                        if (vBasePrice > 0 && vb.UnitPrice < vBasePrice)
+                        decimal vPurchaseFloor = variant.PurchasePrice is > 0 ? variant.PurchasePrice.Value : product.PurchasePrice;
+                        if (vPurchaseFloor > 0 && vb.UnitPrice < vPurchaseFloor)
                         {
                             var vLabel = $"{product.Name} ({(variant.Color ?? "")} {(variant.Size ?? "")})".Trim();
-                            throw new InvalidOperationException($"Unit price ({vb.UnitPrice}) for variant '{vLabel}' cannot be less than base price ({vBasePrice}).");
+                            throw new InvalidOperationException($"Unit price ({vb.UnitPrice}) for variant '{vLabel}' cannot be less than purchase price ({vPurchaseFloor}).");
                         }
 
                         if (variant.CurrentStock < vb.Quantity)
@@ -1587,11 +1587,13 @@ public class SaleService : ISaleService
                                 ?? await _context.ProductVariants.FirstOrDefaultAsync(v => v.Id == existingItem.ProductVariantId.Value);
                         }
 
-                        // Enforce Base Price consistency
-                        decimal basePrice = trackedProduct.SellingPrice + (trackedVariant?.AdditionalPrice ?? 0m);
-                        if (basePrice > 0 && itemDto.UnitPrice < basePrice)
+                        // Enforce Purchase Price floor
+                        decimal purchaseFloor = trackedVariant?.PurchasePrice is > 0
+                            ? trackedVariant.PurchasePrice.Value
+                            : trackedProduct.PurchasePrice;
+                        if (purchaseFloor > 0 && itemDto.UnitPrice < purchaseFloor)
                         {
-                            throw new InvalidOperationException($"Unit price ({itemDto.UnitPrice}) for '{trackedProduct.Name}' cannot be less than base price ({basePrice}).");
+                            throw new InvalidOperationException($"Unit price ({itemDto.UnitPrice}) for '{trackedProduct.Name}' cannot be less than purchase price ({purchaseFloor}).");
                         }
 
                         // Enforce Stock Concurrency & Availability
@@ -1751,11 +1753,13 @@ public class SaleService : ISaleService
                             ?? await _context.ProductVariants.FirstOrDefaultAsync(v => v.Id == variantId.Value);
                     }
 
-                    // Enforce Base Price consistency
-                    decimal basePrice = product.SellingPrice + (variant?.AdditionalPrice ?? 0m);
-                    if (basePrice > 0 && itemDto.UnitPrice < basePrice)
+                    // Enforce Purchase Price floor
+                    decimal purchaseFloor = variant?.PurchasePrice is > 0
+                        ? variant.PurchasePrice.Value
+                        : product.PurchasePrice;
+                    if (purchaseFloor > 0 && itemDto.UnitPrice < purchaseFloor)
                     {
-                        throw new InvalidOperationException($"Unit price ({itemDto.UnitPrice}) for '{product.Name}' cannot be less than base price ({basePrice}).");
+                        throw new InvalidOperationException($"Unit price ({itemDto.UnitPrice}) for '{product.Name}' cannot be less than purchase price ({purchaseFloor}).");
                     }
 
                     // Enforce Stock Concurrency & Availability

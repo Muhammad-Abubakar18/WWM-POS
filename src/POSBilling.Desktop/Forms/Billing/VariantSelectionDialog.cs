@@ -51,19 +51,21 @@ public sealed class VariantSelectionDialog : Form
     {
         public ProductVariantDto Variant { get; }
         public decimal BasePrice { get; }
+        public decimal DefaultPrice { get; }
         public decimal? CustomPrice { get; set; }
         public int Quantity { get; set; }
 
         public decimal EffectiveUnitPrice => (CustomPrice.HasValue && CustomPrice.Value >= BasePrice)
             ? CustomPrice.Value
-            : BasePrice;
+            : DefaultPrice;
 
         public decimal TotalPrice => EffectiveUnitPrice * Quantity;
 
-        public VariantRowModel(ProductVariantDto variant, decimal basePrice)
+        public VariantRowModel(ProductVariantDto variant, decimal basePrice, decimal defaultPrice)
         {
             Variant = variant;
             BasePrice = basePrice;
+            DefaultPrice = defaultPrice;
             CustomPrice = null; // Blank by default — user enters price himself
             Quantity = 0;
         }
@@ -244,13 +246,14 @@ public sealed class VariantSelectionDialog : Form
 
         foreach (var v in variants)
         {
-            decimal basePrice = _product.SellingPrice + (v.AdditionalPrice ?? 0m);
-            var model = new VariantRowModel(v, basePrice);
+            decimal defaultPrice = _product.SellingPrice + (v.AdditionalPrice ?? 0m);
+            decimal minPurchasePrice = v.PurchasePrice is > 0 ? v.PurchasePrice.Value : _product.PurchasePrice;
+            var model = new VariantRowModel(v, minPurchasePrice, defaultPrice);
 
             if (breakdownMap != null && breakdownMap.TryGetValue(v.Id, out var existing))
             {
                 model.Quantity = existing.Quantity;
-                if (existing.UnitPrice > basePrice)
+                if (existing.UnitPrice != defaultPrice && existing.UnitPrice >= minPurchasePrice)
                 {
                     model.CustomPrice = existing.UnitPrice;
                 }
