@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -14,6 +15,7 @@ namespace POSBilling.Desktop.Forms.Products;
 public sealed class ImportProductsDialog : Form
 {
     private readonly IProductService _productService;
+    private readonly ISettingService? _settingService;
     private readonly List<CategoryDto> _categories;
     private readonly int? _currentUserId;
 
@@ -23,6 +25,7 @@ public sealed class ImportProductsDialog : Form
     private NumericUpDown _numTransport = null!;
     private NumericUpDown _numProfit = null!;
     private CheckBox _chkAutoCalcSale = null!;
+    private CheckBox _chkEnableUrduOcr = null!;
     private ComboBox _cmbDuplicateMode = null!;
     private CheckBox _chkCreateCategories = null!;
     private ComboBox _cmbFallbackCategory = null!;
@@ -30,6 +33,16 @@ public sealed class ImportProductsDialog : Form
     private Label _lblSummary = null!;
     private DataGridView _gridPreview = null!;
     private Button _btnImport = null!;
+    private Button _btnScanImage = null!;
+
+    // Split-screen Bill Image Viewer controls
+    private SplitContainer _splitWorkspace = null!;
+    private Panel _pnlImageScroll = null!;
+    private PictureBox _picBill = null!;
+    private Label _lblImageZoom = null!;
+    private Image? _loadedBillImage;
+    private float _zoomFactor = 1.0f;
+    private string _lastRawOcrText = string.Empty;
 
     private List<ExcelProductImportRow> _rows = new();
     private readonly HashSet<ExcelProductImportRow> _includedRows = new();
@@ -39,9 +52,11 @@ public sealed class ImportProductsDialog : Form
     public ImportProductsDialog(
         IProductService productService,
         List<CategoryDto> categories,
-        int? currentUserId = null)
+        int? currentUserId = null,
+        ISettingService? settingService = null)
     {
         _productService = productService;
+        _settingService = settingService;
         _categories = categories;
         _currentUserId = currentUserId;
 
@@ -49,12 +64,22 @@ public sealed class ImportProductsDialog : Form
         UpdateFormulaBanner();
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _loadedBillImage?.Dispose();
+            _loadedBillImage = null;
+        }
+        base.Dispose(disposing);
+    }
+
     private void InitializeComponent()
     {
-        Text = "Walk & Wear Mall — Import Products from Excel / CSV";
+        Text = "Walk & Wear Mall — Import Products (Excel / CSV / Bill Image)";
         StartPosition = FormStartPosition.CenterParent;
-        Size = new Size(1240, 780);
-        MinimumSize = new Size(1060, 650);
+        Size = new Size(1280, 800);
+        MinimumSize = new Size(1060, 660);
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;
@@ -65,15 +90,15 @@ public sealed class ImportProductsDialog : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 7,
-            Padding = new Padding(16),
+            Padding = new Padding(14),
             BackColor = AppTheme.BackgroundDark
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));  // 0: Header
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 1: File & Sheet picker bar
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));  // 0: Header
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 1: File / Bill Image picker bar
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F)); // 2: Transport & Profit controls
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));  // 3: Formula banner
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));  // 4: Search bar
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // 5: Preview grid
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));  // 3: Formula banner
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));  // 4: Search & row actions bar
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // 5: Split preview grid + bill viewer
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 6: Footer actions
 
         // 0. Header
@@ -89,7 +114,7 @@ public sealed class ImportProductsDialog : Form
 
         var lblTitle = new Label
         {
-            Text = "📥 Bulk Import Products from Excel / CSV",
+            Text = "📥 Bulk Import Products — Excel / CSV / Handwritten Bill Image",
             Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
             ForeColor = AppTheme.AccentPrimary,
             Dock = DockStyle.Fill,
@@ -97,7 +122,7 @@ public sealed class ImportProductsDialog : Form
         };
         var lblSub = new Label
         {
-            Text = "Upload your product sheet, enter Transport Charges & Profit, verify calculated prices below, then import.",
+            Text = "Upload an Excel/CSV sheet or scan a printed/handwritten English & Urdu bill photo, review/edit any row, apply Transport & Profit, and import.",
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextSecondary,
             Dock = DockStyle.Fill,
@@ -106,30 +131,37 @@ public sealed class ImportProductsDialog : Form
         pnlHeader.Controls.Add(lblTitle, 0, 0);
         pnlHeader.Controls.Add(lblSub, 0, 1);
 
-        // 1. File & Sheet Picker Bar
+        // 1. File, Bill Image & Sheet Picker Bar
         var pnlFile = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 5,
+            ColumnCount = 6,
             RowCount = 1,
             BackColor = AppTheme.BackgroundCard,
             Padding = new Padding(8, 6, 8, 6),
-            Margin = new Padding(0, 0, 0, 8)
+            Margin = new Padding(0, 0, 0, 6)
         };
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 195F)); // Browse btn
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165F)); // Browse Excel
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 175F)); // Scan Bill Image
         pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));  // File path
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 72F));  // "Sheet:" label
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 175F)); // Sheet dropdown
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 215F)); // Sample template btn
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 68F));  // Sheet label
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155F)); // Sheet dropdown
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165F)); // Sample template
 
-        var btnBrowse = new Button { Text = "📂 Browse Excel", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 8, 2) };
+        var btnBrowse = new Button { Text = "📂 Browse Excel", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 6, 2) };
         AppTheme.StylePrimaryButton(btnBrowse);
         btnBrowse.Click += (s, e) => BrowseAndLoadFile();
+
+        _btnScanImage = new Button { Text = "📷 Scan Bill Image", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 8, 2) };
+        AppTheme.StyleSecondaryButton(_btnScanImage);
+        _btnScanImage.ForeColor = AppTheme.NavyPrimary;
+        _btnScanImage.Font = AppTheme.FontBodyBold;
+        _btnScanImage.Click += async (s, e) => await BrowseAndScanBillImageAsync();
 
         _txtFilePath = new TextBox
         {
             ReadOnly = true,
-            PlaceholderText = "Select a .xlsx, .xlsm, or .csv file...",
+            PlaceholderText = "Select an Excel/CSV file or a bill photo (.jpg, .png)...",
             Dock = DockStyle.Fill,
             Margin = new Padding(0, 5, 8, 5),
             BackColor = AppTheme.BackgroundInput,
@@ -163,17 +195,18 @@ public sealed class ImportProductsDialog : Form
             LoadSelectedWorksheet();
         };
 
-        var btnTemplate = new Button { Text = "📄 Sample Template", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
+        var btnTemplate = new Button { Text = "📄 Excel Template", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
         AppTheme.StyleSecondaryButton(btnTemplate);
         btnTemplate.Click += (s, e) => DownloadTemplate();
 
         pnlFile.Controls.Add(btnBrowse, 0, 0);
-        pnlFile.Controls.Add(_txtFilePath, 1, 0);
-        pnlFile.Controls.Add(lblSheet, 2, 0);
-        pnlFile.Controls.Add(_cmbWorksheet, 3, 0);
-        pnlFile.Controls.Add(btnTemplate, 4, 0);
+        pnlFile.Controls.Add(_btnScanImage, 1, 0);
+        pnlFile.Controls.Add(_txtFilePath, 2, 0);
+        pnlFile.Controls.Add(lblSheet, 3, 0);
+        pnlFile.Controls.Add(_cmbWorksheet, 4, 0);
+        pnlFile.Controls.Add(btnTemplate, 5, 0);
 
-        // 2. Pricing & Import Options Card (TableLayoutPanel prevents any DPI overlap)
+        // 2. Pricing & Import Options Card
         var pnlOptions = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -187,12 +220,12 @@ public sealed class ImportProductsDialog : Form
         pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
         pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
         pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F)); // Labels
-        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F)); // Inputs
-        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F)); // Checkboxes
+        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F));
+        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));
 
         var lblTransport = new Label { Text = "Transport Charges (PKR):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
-        var lblProfit = new Label { Text = "Profit Added (PKR / item):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblProfit = new Label { Text = "Profit Added (PKR):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         var lblDup = new Label { Text = "If Product Already Exists:", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         var lblFallbackCat = new Label { Text = "Default Category (if blank):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
 
@@ -266,7 +299,16 @@ public sealed class ImportProductsDialog : Form
 
         _chkCreateCategories = new CheckBox
         {
-            Text = "Auto-create missing categories found in sheet",
+            Text = "Auto-create missing categories",
+            Checked = true,
+            Dock = DockStyle.Fill,
+            Font = AppTheme.FontSmall,
+            ForeColor = AppTheme.TextPrimary
+        };
+
+        _chkEnableUrduOcr = new CheckBox
+        {
+            Text = "Urdu + English Bill OCR & Auto-Translate",
             Checked = true,
             Dock = DockStyle.Fill,
             Font = AppTheme.FontSmall,
@@ -286,7 +328,7 @@ public sealed class ImportProductsDialog : Form
         pnlOptions.Controls.Add(_chkAutoCalcSale, 0, 2);
         pnlOptions.SetColumnSpan(_chkAutoCalcSale, 2);
         pnlOptions.Controls.Add(_chkCreateCategories, 2, 2);
-        pnlOptions.SetColumnSpan(_chkCreateCategories, 2);
+        pnlOptions.Controls.Add(_chkEnableUrduOcr, 3, 2);
 
         // 3. Formula Banner
         var pnlFormula = new Panel
@@ -305,7 +347,70 @@ public sealed class ImportProductsDialog : Form
         };
         pnlFormula.Controls.Add(_lblFormulaBanner);
 
-        // 4. Preview DataGrid
+        // 4. Search & Manual Edit Toolbar
+        var pnlSearch = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 5,
+            RowCount = 1,
+            BackColor = AppTheme.BackgroundCard,
+            Padding = new Padding(8, 5, 8, 5),
+            Margin = new Padding(0, 0, 0, 6)
+        };
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90F));
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
+
+        var lblSearch = new Label
+        {
+            Text = "🔍 Search:",
+            Font = AppTheme.FontBodyBold,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        _txtSearch = new TextBox
+        {
+            PlaceholderText = "Search by product name, category, barcode, size, or color...",
+            Dock = DockStyle.Fill,
+            Font = AppTheme.FontBody,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            BorderStyle = BorderStyle.FixedSingle,
+            Margin = new Padding(0, 2, 8, 2)
+        };
+        _txtSearch.TextChanged += (s, e) => PopulateGrid();
+
+        var btnClearSearch = new Button { Text = "✕ Clear", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 6, 1) };
+        AppTheme.StyleSecondaryButton(btnClearSearch);
+        btnClearSearch.Click += (s, e) => { _txtSearch.Text = ""; _txtSearch.Focus(); };
+
+        var btnAddRow = new Button { Text = "＋ Add Row", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 6, 1) };
+        AppTheme.StyleSecondaryButton(btnAddRow);
+        btnAddRow.Click += (s, e) => AddManualRow();
+
+        var btnRemoveRow = new Button { Text = "🗑 Delete Row", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 1) };
+        AppTheme.StyleSecondaryButton(btnRemoveRow);
+        btnRemoveRow.ForeColor = AppTheme.AccentDanger;
+        btnRemoveRow.Click += (s, e) => DeleteSelectedRow();
+
+        pnlSearch.Controls.Add(lblSearch, 0, 0);
+        pnlSearch.Controls.Add(_txtSearch, 1, 0);
+        pnlSearch.Controls.Add(btnClearSearch, 2, 0);
+        pnlSearch.Controls.Add(btnAddRow, 3, 0);
+        pnlSearch.Controls.Add(btnRemoveRow, 4, 0);
+
+        // 5. Split Workspace: Left = Editable Preview Grid, Right = Zoomable Bill Photo Viewer
+        _splitWorkspace = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            SplitterWidth = 6,
+            Panel2Collapsed = true,
+            BackColor = AppTheme.BorderDefault
+        };
+
         _gridPreview = new DataGridView
         {
             Dock = DockStyle.Fill,
@@ -341,19 +446,19 @@ public sealed class ImportProductsDialog : Form
             }
         };
 
-        _gridPreview.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Include", HeaderText = "✓", FillWeight = 32 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "RowNum", HeaderText = "Row", FillWeight = 42, ReadOnly = true });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Status", FillWeight = 95, ReadOnly = true });
+        _gridPreview.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Include", HeaderText = "✓", FillWeight = 30 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "RowNum", HeaderText = "Row", FillWeight = 38, ReadOnly = true });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Status", FillWeight = 115, ReadOnly = true });
         _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "ProductName", HeaderText = "Product Name", FillWeight = 165 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "Category", FillWeight = 105 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Unit", HeaderText = "Unit", FillWeight = 55 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "SheetPurchase", HeaderText = "Sheet Purch.", FillWeight = 85 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "FinalPurchase", HeaderText = "Final Purch.", FillWeight = 88, ReadOnly = true });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "SalePrice", HeaderText = "Sale Price", FillWeight = 85, ReadOnly = true });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Stock", HeaderText = "Stock", FillWeight = 55 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Barcode", HeaderText = "Barcode / SKU", FillWeight = 105 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Size", HeaderText = "Size", FillWeight = 55 });
-        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Color", HeaderText = "Color", FillWeight = 65 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "Category", FillWeight = 95 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Unit", HeaderText = "Unit", FillWeight = 50 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "SheetPurchase", HeaderText = "Bill Purch.", FillWeight = 82 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "FinalPurchase", HeaderText = "Final Purch.", FillWeight = 85, ReadOnly = true });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "SalePrice", HeaderText = "Sale Price", FillWeight = 82, ReadOnly = true });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Stock", HeaderText = "Stock", FillWeight = 52 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Barcode", HeaderText = "Barcode / SKU", FillWeight = 95 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Size", HeaderText = "Size", FillWeight = 48 });
+        _gridPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Color", HeaderText = "Color", FillWeight = 58 });
 
         _gridPreview.CurrentCellDirtyStateChanged += (s, e) =>
         {
@@ -361,8 +466,88 @@ public sealed class ImportProductsDialog : Form
                 _gridPreview.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
         _gridPreview.CellValueChanged += GridPreview_CellValueChanged;
+        _splitWorkspace.Panel1.Controls.Add(_gridPreview);
 
-        // 5. Footer
+        // Right panel: Zoomable / Rotatable Bill Viewer
+        var pnlBillContainer = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = AppTheme.BackgroundCard
+        };
+        pnlBillContainer.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));
+        pnlBillContainer.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        var billToolbar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = AppTheme.NavyPrimary,
+            Padding = new Padding(6, 4, 6, 4)
+        };
+
+        _lblImageZoom = new Label
+        {
+            Text = "📷 Bill (100%)",
+            ForeColor = AppTheme.SecondaryBackground,
+            Font = AppTheme.FontBodyBold,
+            AutoSize = true,
+            Margin = new Padding(0, 5, 10, 0)
+        };
+
+        Button MakeMiniBtn(string text, EventHandler onClick)
+        {
+            var b = new Button
+            {
+                Text = text,
+                AutoSize = true,
+                Height = 26,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = AppTheme.BackgroundCard,
+                ForeColor = AppTheme.NavyPrimary,
+                Font = AppTheme.FontSmall,
+                Margin = new Padding(0, 1, 4, 0),
+                Cursor = Cursors.Hand
+            };
+            b.Click += onClick;
+            return b;
+        }
+
+        billToolbar.Controls.Add(_lblImageZoom);
+        billToolbar.Controls.Add(MakeMiniBtn("🔍+", (_, __) => AdjustBillZoom(0.25f)));
+        billToolbar.Controls.Add(MakeMiniBtn("🔍-", (_, __) => AdjustBillZoom(-0.25f)));
+        billToolbar.Controls.Add(MakeMiniBtn("Fit", (_, __) => FitBillImage()));
+        billToolbar.Controls.Add(MakeMiniBtn("↻ 90°", (_, __) => RotateBillImage()));
+        billToolbar.Controls.Add(MakeMiniBtn("📝 OCR Text", (_, __) => ShowRawOcrTextDialog()));
+
+        _pnlImageScroll = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = Color.FromArgb(226, 232, 240)
+        };
+        _picBill = new PictureBox
+        {
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Location = new Point(0, 0),
+            BackColor = Color.Transparent
+        };
+        _pnlImageScroll.MouseWheel += (s, e) =>
+        {
+            if (ModifierKeys == Keys.Control || _loadedBillImage != null)
+            {
+                AdjustBillZoom(e.Delta > 0 ? 0.15f : -0.15f);
+            }
+        };
+        _pnlImageScroll.Controls.Add(_picBill);
+
+        pnlBillContainer.Controls.Add(billToolbar, 0, 0);
+        pnlBillContainer.Controls.Add(_pnlImageScroll, 0, 1);
+        _splitWorkspace.Panel2.Controls.Add(pnlBillContainer);
+
+        // 6. Footer
         var pnlFooter = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -376,7 +561,7 @@ public sealed class ImportProductsDialog : Form
 
         _lblSummary = new Label
         {
-            Text = "No file loaded yet.",
+            Text = "No file or bill image loaded yet.",
             Font = AppTheme.FontBodyBold,
             ForeColor = AppTheme.TextSecondary,
             Dock = DockStyle.Fill,
@@ -401,58 +586,12 @@ public sealed class ImportProductsDialog : Form
         pnlFooter.Controls.Add(btnCancel, 1, 0);
         pnlFooter.Controls.Add(_btnImport, 2, 0);
 
-        // 4. Search Bar
-        var pnlSearch = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 1,
-            BackColor = AppTheme.BackgroundCard,
-            Padding = new Padding(8, 5, 8, 5),
-            Margin = new Padding(0, 0, 0, 6)
-        };
-        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
-        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95F));
-
-        var lblSearch = new Label
-        {
-            Text = "🔍 Search:",
-            Font = AppTheme.FontBodyBold,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        _txtSearch = new TextBox
-        {
-            PlaceholderText = "Search by product name, category, barcode, size, or color...",
-            Dock = DockStyle.Fill,
-            Font = AppTheme.FontBody,
-            BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary,
-            BorderStyle = BorderStyle.FixedSingle,
-            Margin = new Padding(0, 2, 8, 2)
-        };
-        _txtSearch.TextChanged += (s, e) => PopulateGrid();
-
-        var btnClearSearch = new Button
-        {
-            Text = "✕ Clear",
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0, 1, 0, 1)
-        };
-        AppTheme.StyleSecondaryButton(btnClearSearch);
-        btnClearSearch.Click += (s, e) => { _txtSearch.Text = ""; _txtSearch.Focus(); };
-
-        pnlSearch.Controls.Add(lblSearch, 0, 0);
-        pnlSearch.Controls.Add(_txtSearch, 1, 0);
-        pnlSearch.Controls.Add(btnClearSearch, 2, 0);
-
         root.Controls.Add(pnlHeader, 0, 0);
         root.Controls.Add(pnlFile, 0, 1);
         root.Controls.Add(pnlOptions, 0, 2);
         root.Controls.Add(pnlFormula, 0, 3);
         root.Controls.Add(pnlSearch, 0, 4);
-        root.Controls.Add(_gridPreview, 0, 5);
+        root.Controls.Add(_splitWorkspace, 0, 5);
         root.Controls.Add(pnlFooter, 0, 6);
 
         Controls.Add(root);
@@ -471,6 +610,7 @@ public sealed class ImportProductsDialog : Form
 
         try
         {
+            ClearBillImageViewer();
             _txtFilePath.Text = ofd.FileName;
             _isSwitchingSheet = true;
             _cmbWorksheet.Items.Clear();
@@ -500,6 +640,197 @@ public sealed class ImportProductsDialog : Form
             _isSwitchingSheet = false;
             UIHelper.ShowError($"Failed to read file: {ex.Message}");
         }
+    }
+
+    private async Task BrowseAndScanBillImageAsync()
+    {
+        using var ofd = new OpenFileDialog
+        {
+            Title = "Select Printed or Handwritten Bill Image",
+            Filter = "Bill Images (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp|All Files (*.*)|*.*"
+        };
+
+        if (ofd.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        string imagePath = ofd.FileName;
+        bool useUrdu = _chkEnableUrduOcr.Checked;
+
+        _txtFilePath.Text = imagePath;
+        _cmbWorksheet.Items.Clear();
+        _cmbWorksheet.Enabled = false;
+
+        ShowBillImageInViewer(imagePath);
+
+        _btnScanImage.Enabled = false;
+        _btnScanImage.Text = "⏳ Scanning...";
+        _lblSummary.Text = "Scanning bill image offline (English + Urdu OCR & Math Verification)...";
+        Cursor = Cursors.WaitCursor;
+
+        try
+        {
+            BillImageExtractionResult extraction;
+            AiBillScannerSettingsDto? aiSettings = _settingService != null
+                ? await AiBillScannerService.GetSettingsAsync(_settingService)
+                : null;
+
+            bool useAiApi = aiSettings != null &&
+                            !string.Equals(aiSettings.Provider, "Offline", StringComparison.OrdinalIgnoreCase) &&
+                            !string.IsNullOrWhiteSpace(aiSettings.ApiKey);
+
+            if (useAiApi)
+            {
+                _lblSummary.Text = $"Scanning handwritten bill with {aiSettings!.Provider} ({aiSettings.Model})...";
+                extraction = await AiBillScannerService.ExtractFromImageAsync(imagePath, aiSettings);
+            }
+            else
+            {
+                _lblSummary.Text = "Scanning bill image offline (no API key set in Settings)...";
+                extraction = await Task.Run(() => BillImageImportService.ExtractFromImage(imagePath, useUrdu));
+            }
+
+            _lastRawOcrText = extraction.RawOcrText;
+            SetLoadedRows(extraction.Rows);
+
+            if (extraction.Rows.Count == 0)
+            {
+                string tip = useAiApi
+                    ? "You can view the zoomed bill photo on the right and click '＋ Add Row' to enter items quickly."
+                    : "Tip: For handwritten Urdu/English bills, paste a free OpenRouter API key in Settings → General Info → AI Bill Scanner for 95%+ accuracy.";
+                UIHelper.ShowWarning($"Could not extract product rows from this photo.\n\n{tip}");
+            }
+            else if (useAiApi)
+            {
+                _lblSummary.Text = $"Extracted {extraction.Rows.Count} rows via {extraction.LanguagesUsed}   |   Selected for Import: {_includedRows.Count(r => r.IsValid)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            UIHelper.ShowError($"Bill scan failed: {ex.Message}");
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+            _btnScanImage.Enabled = true;
+            _btnScanImage.Text = "📷 Scan Bill Image";
+        }
+    }
+
+    private void ShowBillImageInViewer(string imagePath)
+    {
+        try
+        {
+            _loadedBillImage?.Dispose();
+            using var fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            _loadedBillImage = Image.FromStream(fs);
+            _picBill.Image = _loadedBillImage;
+            _splitWorkspace.Panel2Collapsed = false;
+            if (_splitWorkspace.Width > 300)
+                _splitWorkspace.SplitterDistance = (int)(_splitWorkspace.Width * 0.62);
+            FitBillImage();
+        }
+        catch
+        {
+            ClearBillImageViewer();
+        }
+    }
+
+    private void ClearBillImageViewer()
+    {
+        _picBill.Image = null;
+        _loadedBillImage?.Dispose();
+        _loadedBillImage = null;
+        _lastRawOcrText = string.Empty;
+        _splitWorkspace.Panel2Collapsed = true;
+    }
+
+    private void FitBillImage()
+    {
+        if (_loadedBillImage == null) return;
+        int availW = Math.Max(200, _pnlImageScroll.ClientSize.Width - 20);
+        _zoomFactor = (float)availW / Math.Max(1, _loadedBillImage.Width);
+        ApplyBillZoom();
+    }
+
+    private void AdjustBillZoom(float delta)
+    {
+        if (_loadedBillImage == null) return;
+        _zoomFactor = Math.Clamp(_zoomFactor + delta, 0.25f, 4.0f);
+        ApplyBillZoom();
+    }
+
+    private void ApplyBillZoom()
+    {
+        if (_loadedBillImage == null) return;
+        int w = Math.Max(120, (int)Math.Round(_loadedBillImage.Width * _zoomFactor));
+        int h = Math.Max(120, (int)Math.Round(_loadedBillImage.Height * _zoomFactor));
+        _picBill.Size = new Size(w, h);
+        _lblImageZoom.Text = $"📷 Bill ({Math.Round(_zoomFactor * 100)}%)";
+    }
+
+    private void RotateBillImage()
+    {
+        if (_loadedBillImage == null) return;
+        _loadedBillImage.RotateFlip(RotateFlipType.Rotate90FlipNone);
+        _picBill.Invalidate();
+        FitBillImage();
+    }
+
+    private void ShowRawOcrTextDialog()
+    {
+        using var dlg = new Form
+        {
+            Text = "Raw Extracted OCR Text",
+            StartPosition = FormStartPosition.CenterParent,
+            Size = new Size(640, 480),
+            BackColor = AppTheme.BackgroundDark
+        };
+        var txt = new TextBox
+        {
+            Dock = DockStyle.Fill,
+            Multiline = true,
+            ReadOnly = true,
+            ScrollBars = ScrollBars.Both,
+            Font = new Font("Consolas", 10f),
+            Text = string.IsNullOrWhiteSpace(_lastRawOcrText) ? "(No raw OCR text available)" : _lastRawOcrText
+        };
+        dlg.Controls.Add(txt);
+        dlg.ShowDialog(this);
+    }
+
+    private void AddManualRow()
+    {
+        var row = new ExcelProductImportRow
+        {
+            RowNumber = _rows.Count + 1,
+            Name = "New Item",
+            CategoryName = (_cmbFallbackCategory.SelectedItem as CategoryDto)?.Name ?? "",
+            Unit = "Pcs",
+            SheetPurchasePrice = 0m,
+            Stock = 1,
+            MinimumStock = 5,
+            StatusNote = "Manual Entry"
+        };
+        _rows.Add(row);
+        _includedRows.Add(row);
+        PopulateGrid();
+
+        if (_gridPreview.Rows.Count > 0)
+        {
+            int last = _gridPreview.Rows.Count - 1;
+            _gridPreview.CurrentCell = _gridPreview.Rows[last].Cells["ProductName"];
+            _gridPreview.BeginEdit(true);
+        }
+    }
+
+    private void DeleteSelectedRow()
+    {
+        if (_gridPreview.CurrentRow?.Tag is not ExcelProductImportRow row)
+            return;
+
+        _rows.Remove(row);
+        _includedRows.Remove(row);
+        PopulateGrid();
     }
 
     private void LoadSelectedWorksheet()
@@ -578,9 +909,7 @@ public sealed class ImportProductsDialog : Form
             decimal finalPurchase = ExcelProductImportService.CalculateFinalPurchasePrice(row.SheetPurchasePrice, transport);
             decimal finalSale = ExcelProductImportService.CalculateSalePrice(finalPurchase, profit, row.SheetSellingPrice, autoCalcSale);
 
-            string status = row.IsValid
-                ? (row.MergedCount > 1 ? $"Ready (Merged {row.MergedCount}x)" : "Ready")
-                : row.ValidationError!;
+            string status = BuildStatusText(row);
             bool isChecked = _includedRows.Contains(row);
             int idx = _gridPreview.Rows.Add(
                 isChecked,
@@ -604,11 +933,32 @@ public sealed class ImportProductsDialog : Form
                 _gridPreview.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(254, 226, 226);
                 _gridPreview.Rows[idx].DefaultCellStyle.ForeColor = Color.FromArgb(153, 27, 27);
             }
+            else if (row.StatusNote?.Contains("Check", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                _gridPreview.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(254, 249, 195);
+                _gridPreview.Rows[idx].DefaultCellStyle.ForeColor = Color.FromArgb(133, 77, 14);
+            }
+            else if (row.StatusNote?.Contains("Verified", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                _gridPreview.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(240, 253, 244);
+                _gridPreview.Rows[idx].DefaultCellStyle.ForeColor = Color.FromArgb(22, 101, 52);
+            }
         }
 
         _isUpdatingGrid = false;
         UpdateFormulaBanner();
         UpdateSummary();
+    }
+
+    private static string BuildStatusText(ExcelProductImportRow row)
+    {
+        if (!row.IsValid)
+            return row.ValidationError!;
+
+        if (!string.IsNullOrWhiteSpace(row.StatusNote))
+            return row.MergedCount > 1 ? $"{row.StatusNote} (Merged {row.MergedCount}x)" : row.StatusNote;
+
+        return row.MergedCount > 1 ? $"Ready (Merged {row.MergedCount}x)" : "Ready";
     }
 
     private void RecalculatePreviewPrices()
@@ -668,7 +1018,13 @@ public sealed class ImportProductsDialog : Form
         row.Color = gridRow.Cells["Color"].Value?.ToString()?.Trim();
 
         row.ValidationError = string.IsNullOrWhiteSpace(row.Name) ? "Product Name is required" : null;
-        gridRow.Cells["Status"].Value = row.IsValid ? "Ready" : row.ValidationError;
+        if (row.IsValid && row.StatusNote?.Contains("Check", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            row.StatusNote = "✓ Edited";
+            gridRow.DefaultCellStyle.BackColor = AppTheme.BackgroundCard;
+            gridRow.DefaultCellStyle.ForeColor = AppTheme.TextPrimary;
+        }
+        gridRow.Cells["Status"].Value = BuildStatusText(row);
 
         RecalculatePreviewPrices();
         UpdateSummary();
@@ -683,7 +1039,7 @@ public sealed class ImportProductsDialog : Form
         decimal sampleSale = ExcelProductImportService.CalculateSalePrice(sampleFinalPurchase, profit);
 
         _lblFormulaBanner.Text =
-            $"Formula: Final Purchase = Sheet Purchase + {transport:N0}  |  " +
+            $"Formula: Final Purchase = Bill/Sheet Purchase + {transport:N0}  |  " +
             $"Sale Price = Final Purchase + {profit:N0}   " +
             $"(Example: {samplePurchase:N0} + {transport:N0} = {sampleFinalPurchase:N0} → Sale: {sampleSale:N0})";
     }
@@ -696,7 +1052,7 @@ public sealed class ImportProductsDialog : Form
         int errors = _rows.Count(r => !r.IsValid);
 
         _lblSummary.Text = total == 0
-            ? "No file loaded yet."
+            ? "No file or bill image loaded yet."
             : (showing == total
                 ? $"Loaded Rows: {total}   |   Selected for Import: {selected}   |   Errors: {errors}"
                 : $"Showing: {showing} of {total}   |   Selected for Import: {selected}   |   Errors: {errors}");

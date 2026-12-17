@@ -278,7 +278,7 @@ public sealed class ProductListForm : Form
         AppTheme.StylePrimaryButton(btnAdd);
         btnAdd.Click += async (s, e) => await OpenEditorAsync();
 
-        var btnImportExcel = new Button { Text = "📥 Import Excel", Width = 145, Height = 38 };
+        var btnImportExcel = new Button { Text = "📥 Import Excel / Bill", Width = 170, Height = 38 };
         AppTheme.StyleSecondaryButton(btnImportExcel);
         btnImportExcel.Click += async (s, e) => await OpenImportDialogAsync();
 
@@ -621,7 +621,8 @@ public sealed class ProductListForm : Form
             _categories = (await _categoryService.GetAllAsync()).ToList();
         }
 
-        using var dlg = new ImportProductsDialog(_productService, _categories);
+        var settingService = _serviceProvider.GetRequiredService<ISettingService>();
+        using var dlg = new ImportProductsDialog(_productService, _categories, null, settingService);
         if (dlg.ShowDialog(this) == DialogResult.OK)
         {
             _categories = (await _categoryService.GetAllAsync()).ToList();

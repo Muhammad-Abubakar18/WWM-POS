@@ -27,6 +27,9 @@ public partial class SettingsForm : Form
     private TextBox _txtCurrency = null!;
     private TextBox _txtTaxPercent = null!;
     private CheckBox _chkDefaultCustomerMode = null!;
+    private ComboBox _cmbAiBillProvider = null!;
+    private TextBox _txtAiBillApiKey = null!;
+    private TextBox _txtAiBillModel = null!;
 
     // Receipt Customization Controls
     private RadioButton _rbPaper58 = null!;
@@ -197,12 +200,87 @@ public partial class SettingsForm : Form
             Margin = new Padding(0, 6, 0, 0)
         };
 
+        _cmbAiBillProvider = new ComboBox
+        {
+            Width = 340,
+            Font = new Font("Segoe UI", 10.5f),
+            DropDownStyle = ComboBoxStyle.DropDownList
+        };
+        _cmbAiBillProvider.Items.AddRange(new object[]
+        {
+            "OpenRouter (Free Auto-Model)",
+            "Google Gemini (AI Studio Free)",
+            "Offline OCR Only (No API)"
+        });
+        _cmbAiBillProvider.SelectedIndex = 0;
+
+        var pnlAiKeyRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0)
+        };
+        _txtAiBillApiKey = new TextBox
+        {
+            Width = 340,
+            Font = new Font("Segoe UI", 10.5f),
+            UseSystemPasswordChar = true,
+            PlaceholderText = "Paste OpenRouter (sk-or-...) or Gemini API key..."
+        };
+        var btnToggleAiKey = new Button
+        {
+            Text = "👁",
+            Width = 38,
+            Height = 30,
+            Margin = new Padding(6, 0, 6, 0)
+        };
+        AppTheme.StyleSecondaryButton(btnToggleAiKey);
+        btnToggleAiKey.Click += (_, __) => _txtAiBillApiKey.UseSystemPasswordChar = !_txtAiBillApiKey.UseSystemPasswordChar;
+
+        var btnTestAiKey = new Button
+        {
+            Text = "🔌 Test Key",
+            Width = 105,
+            Height = 30,
+            Margin = new Padding(0)
+        };
+        AppTheme.StyleSecondaryButton(btnTestAiKey);
+        btnTestAiKey.Click += async (_, __) =>
+        {
+            btnTestAiKey.Enabled = false;
+            btnTestAiKey.Text = "Testing...";
+            try
+            {
+                var cfg = BuildAiBillSettingsFromUi();
+                var (ok, msg) = await POSBilling.Business.Services.AiBillScannerService.TestConnectionAsync(cfg);
+                if (ok) UIHelper.ShowSuccess(msg);
+                else UIHelper.ShowError(msg);
+            }
+            finally
+            {
+                btnTestAiKey.Enabled = true;
+                btnTestAiKey.Text = "🔌 Test Key";
+            }
+        };
+        pnlAiKeyRow.Controls.Add(_txtAiBillApiKey);
+        pnlAiKeyRow.Controls.Add(btnToggleAiKey);
+        pnlAiKeyRow.Controls.Add(btnTestAiKey);
+
+        _txtAiBillModel = new TextBox
+        {
+            Width = 340,
+            Font = new Font("Segoe UI", 10.5f),
+            Text = "auto",
+            PlaceholderText = "auto (automatically rotates free vision models)"
+        };
+
         _txtBusinessName.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtBusinessPhone.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtBusinessAddress.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtCurrency.TextChanged += (s, e) => UpdateLiveReceiptPreview();
 
-        var layoutGeneral = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(25), ColumnCount = 2, RowCount = 6, AutoSize = true };
+        var layoutGeneral = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(25), ColumnCount = 2, RowCount = 10, AutoSize = true };
         layoutGeneral.Controls.Add(new Label { Text = "Business Name", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 0);
         layoutGeneral.Controls.Add(_txtBusinessName, 1, 0);
         layoutGeneral.Controls.Add(new Label { Text = "Phone / WhatsApp", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 1);
@@ -215,6 +293,24 @@ public partial class SettingsForm : Form
         layoutGeneral.Controls.Add(_txtTaxPercent, 1, 4);
         layoutGeneral.Controls.Add(new Label { Text = "Billing Terminal", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 5);
         layoutGeneral.Controls.Add(_chkDefaultCustomerMode, 1, 5);
+
+        var lblAiHeading = new Label
+        {
+            Text = "📷 AI Handwritten Bill Scanner (OpenRouter Free / Gemini)",
+            Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
+            ForeColor = AppTheme.AccentPrimary,
+            AutoSize = true,
+            Margin = new Padding(0, 16, 0, 6)
+        };
+        layoutGeneral.Controls.Add(lblAiHeading, 0, 6);
+        layoutGeneral.SetColumnSpan(lblAiHeading, 2);
+
+        layoutGeneral.Controls.Add(new Label { Text = "AI Provider", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 7);
+        layoutGeneral.Controls.Add(_cmbAiBillProvider, 1, 7);
+        layoutGeneral.Controls.Add(new Label { Text = "API Key", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 8);
+        layoutGeneral.Controls.Add(pnlAiKeyRow, 1, 8);
+        layoutGeneral.Controls.Add(new Label { Text = "Vision Model", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 9);
+        layoutGeneral.Controls.Add(_txtAiBillModel, 1, 9);
 
         tabGeneral.Controls.Add(layoutGeneral);
         tabs.TabPages.Add(tabGeneral);
@@ -1791,6 +1887,13 @@ public partial class SettingsForm : Form
                 _txtCurrency.Text = settings.GetValueOrDefault("Currency", "PKR");
                 _txtTaxPercent.Text = settings.GetValueOrDefault("TaxPercent", "0");
                 _chkDefaultCustomerMode.Checked = !bool.TryParse(settings.GetValueOrDefault("DefaultCustomerMode", "true"), out bool dcm) || dcm;
+
+                var aiProvider = settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyProvider, "OpenRouter") ?? "OpenRouter";
+                _cmbAiBillProvider.SelectedIndex = aiProvider.Equals("Gemini", StringComparison.OrdinalIgnoreCase)
+                    ? 1
+                    : (aiProvider.Equals("Offline", StringComparison.OrdinalIgnoreCase) ? 2 : 0);
+                _txtAiBillApiKey.Text = settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyApiKey, "");
+                _txtAiBillModel.Text = settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyModel, "auto");
                 _txtAutoBackupDir.Text = settings.GetValueOrDefault("AutoBackupDirectory", "");
                 _chkAutoBackupScheduled.Checked = settings.GetValueOrDefault("AutoBackupScheduled", "true") != "false";
                 var timeStr = settings.GetValueOrDefault("AutoBackupTime", "17:00");
@@ -1983,6 +2086,7 @@ public partial class SettingsForm : Form
             UIHelper.CurrencySymbol = _txtCurrency.Text.Trim();
             await _settingService.SetValueAsync("TaxPercent", _txtTaxPercent.Text.Trim());
             await _settingService.SetValueAsync("DefaultCustomerMode", _chkDefaultCustomerMode.Checked.ToString());
+            await POSBilling.Business.Services.AiBillScannerService.SaveSettingsAsync(_settingService, BuildAiBillSettingsFromUi());
             await _settingService.SetValueAsync("BusinessLogo", _currentLogoBase64 ?? "");
             await _settingService.SetValueAsync("AutoBackupDirectory", _txtAutoBackupDir.Text.Trim());
             await _settingService.SetValueAsync("AutoBackupScheduled", _chkAutoBackupScheduled.Checked ? "true" : "false");
@@ -2304,5 +2408,22 @@ public partial class SettingsForm : Form
                 UIHelper.ShowError($"Failed to reset sales: {ex.Message}");
             }
         }
+    }
+
+    private POSBilling.Business.Services.AiBillScannerSettingsDto BuildAiBillSettingsFromUi()
+    {
+        string provider = _cmbAiBillProvider.SelectedIndex switch
+        {
+            1 => "Gemini",
+            2 => "Offline",
+            _ => "OpenRouter"
+        };
+
+        return new POSBilling.Business.Services.AiBillScannerSettingsDto
+        {
+            Provider = provider,
+            ApiKey = _txtAiBillApiKey.Text.Trim(),
+            Model = string.IsNullOrWhiteSpace(_txtAiBillModel.Text) ? "auto" : _txtAiBillModel.Text.Trim()
+        };
     }
 }
