@@ -26,6 +26,7 @@ public partial class SettingsForm : Form
     private TextBox _txtBusinessAddress = null!;
     private TextBox _txtCurrency = null!;
     private TextBox _txtTaxPercent = null!;
+    private CheckBox _chkDefaultCustomerMode = null!;
 
     // Receipt Customization Controls
     private RadioButton _rbPaper58 = null!;
@@ -186,6 +187,15 @@ public partial class SettingsForm : Form
         _txtBusinessAddress = new TextBox { Width = 380, Multiline = true, Height = 60, Font = new Font("Segoe UI", 11f) };
         _txtCurrency = new TextBox { Width = 140, Font = new Font("Segoe UI", 11f) };
         _txtTaxPercent = new TextBox { Width = 140, Font = new Font("Segoe UI", 11f) };
+        _chkDefaultCustomerMode = new CheckBox
+        {
+            Text = "Enable Customer Mode by Default (hide product prices on billing tiles)",
+            Checked = true,
+            AutoSize = true,
+            ForeColor = AppTheme.TextPrimary,
+            Font = new Font("Segoe UI", 10.5f),
+            Margin = new Padding(0, 6, 0, 0)
+        };
 
         _txtBusinessName.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtBusinessPhone.TextChanged += (s, e) => UpdateLiveReceiptPreview();
@@ -203,6 +213,8 @@ public partial class SettingsForm : Form
         layoutGeneral.Controls.Add(_txtCurrency, 1, 3);
         layoutGeneral.Controls.Add(new Label { Text = "Default Tax %", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 4);
         layoutGeneral.Controls.Add(_txtTaxPercent, 1, 4);
+        layoutGeneral.Controls.Add(new Label { Text = "Billing Terminal", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 5);
+        layoutGeneral.Controls.Add(_chkDefaultCustomerMode, 1, 5);
 
         tabGeneral.Controls.Add(layoutGeneral);
         tabs.TabPages.Add(tabGeneral);
@@ -1778,6 +1790,7 @@ public partial class SettingsForm : Form
                 _txtBusinessAddress.Text = settings.GetValueOrDefault("BusinessAddress", "");
                 _txtCurrency.Text = settings.GetValueOrDefault("Currency", "PKR");
                 _txtTaxPercent.Text = settings.GetValueOrDefault("TaxPercent", "0");
+                _chkDefaultCustomerMode.Checked = !bool.TryParse(settings.GetValueOrDefault("DefaultCustomerMode", "true"), out bool dcm) || dcm;
                 _txtAutoBackupDir.Text = settings.GetValueOrDefault("AutoBackupDirectory", "");
                 _chkAutoBackupScheduled.Checked = settings.GetValueOrDefault("AutoBackupScheduled", "true") != "false";
                 var timeStr = settings.GetValueOrDefault("AutoBackupTime", "17:00");
@@ -1969,6 +1982,7 @@ public partial class SettingsForm : Form
             await _settingService.SetValueAsync("Currency", _txtCurrency.Text.Trim());
             UIHelper.CurrencySymbol = _txtCurrency.Text.Trim();
             await _settingService.SetValueAsync("TaxPercent", _txtTaxPercent.Text.Trim());
+            await _settingService.SetValueAsync("DefaultCustomerMode", _chkDefaultCustomerMode.Checked.ToString());
             await _settingService.SetValueAsync("BusinessLogo", _currentLogoBase64 ?? "");
             await _settingService.SetValueAsync("AutoBackupDirectory", _txtAutoBackupDir.Text.Trim());
             await _settingService.SetValueAsync("AutoBackupScheduled", _chkAutoBackupScheduled.Checked ? "true" : "false");

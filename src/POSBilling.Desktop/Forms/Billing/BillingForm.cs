@@ -720,6 +720,7 @@ public partial class BillingForm : Form
             var settingsList = await settingService.GetAllAsync();
             var settings = settingsList.ToDictionary(s => s.Key, s => s.Value);
             string tax = settings.GetValueOrDefault("TaxPercent", "0") ?? "0";
+            bool defaultCustomerMode = !bool.TryParse(settings.GetValueOrDefault("DefaultCustomerMode", "true"), out bool dcm) || dcm;
 
             var salesmanService = _serviceProvider.GetRequiredService<ISalesmanService>();
             var salesmen = (await salesmanService.GetAllAsync()).ToList();
@@ -729,6 +730,7 @@ public partial class BillingForm : Form
             void UpdateUI()
             {
                 _txtTax.Text = tax;
+                _chkCustomerMode.Checked = defaultCustomerMode;
                 _cmbSalesman.DataSource = null;
                 _cmbSalesman.DisplayMember = "Name";
                 _cmbSalesman.ValueMember = "Id";
