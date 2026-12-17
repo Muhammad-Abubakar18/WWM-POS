@@ -27,6 +27,7 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
     public const string KeyDefaultCodeType = "LabelDefaultCodeType";
     public const string KeyShowStoreName = "LabelShowStoreName";
     public const string KeyShowPrice = "LabelShowPrice";
+    public const string KeyShowDiscountedPrice = "LabelShowDiscountedPrice";
     public const string KeyProductFontSize = "LabelProductFontSize";
     public const string KeyPriceFontSize = "LabelPriceFontSize";
     public const string KeyCodeSizePercent = "LabelCodeSizePercent";
@@ -136,6 +137,7 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
 
         bool showStore = !all.TryGetValue(KeyShowStoreName, out var ssStr) || !bool.TryParse(ssStr, out var parsedSs) || parsedSs;
         bool showPrice = !all.TryGetValue(KeyShowPrice, out var spStr) || !bool.TryParse(spStr, out var parsedSp) || parsedSp;
+        bool showDiscounted = all.TryGetValue(KeyShowDiscountedPrice, out var sdStr) && bool.TryParse(sdStr, out var parsedSd) && parsedSd;
 
         float productFontSize = 7.0f;
         if (all.TryGetValue(KeyProductFontSize, out var pfsStr) && float.TryParse(pfsStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsedPfs))
@@ -167,6 +169,7 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
             DefaultCodeType = codeType,
             ShowStoreName = showStore,
             ShowPrice = showPrice,
+            ShowDiscountedPrice = showDiscounted,
             ProductFontSize = productFontSize,
             PriceFontSize = priceFontSize,
             CodeSizePercent = codeSizePercent,
@@ -188,6 +191,7 @@ public class BarcodeGeneratorService : IBarcodeGeneratorService
         await _settingService.SetValueAsync(KeyDefaultCodeType, settings.DefaultCodeType.ToString());
         await _settingService.SetValueAsync(KeyShowStoreName, settings.ShowStoreName.ToString());
         await _settingService.SetValueAsync(KeyShowPrice, settings.ShowPrice.ToString());
+        await _settingService.SetValueAsync(KeyShowDiscountedPrice, settings.ShowDiscountedPrice.ToString());
         await _settingService.SetValueAsync(KeyProductFontSize, Math.Clamp(settings.ProductFontSize, 4.5f, 16.0f).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _settingService.SetValueAsync(KeyPriceFontSize, Math.Clamp(settings.PriceFontSize, 4.5f, 16.0f).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _settingService.SetValueAsync(KeyCodeSizePercent, Math.Clamp(settings.CodeSizePercent, 40, 100).ToString());

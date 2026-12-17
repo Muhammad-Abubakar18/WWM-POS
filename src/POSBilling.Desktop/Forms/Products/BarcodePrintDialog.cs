@@ -620,6 +620,7 @@ public sealed class BarcodePrintDialog : Form
                 _cmbPrinter.SelectedIndex = 0;
 
             PopulateGrid();
+            _chkDiscountedPrice.Checked = _settings.ShowDiscountedPrice;
             RefreshPreview();
         }
         catch (Exception ex)

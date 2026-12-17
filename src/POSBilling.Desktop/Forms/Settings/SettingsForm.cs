@@ -92,6 +92,7 @@ public partial class SettingsForm : Form
     private ComboBox _cmbLabelCodeType = null!;
     private CheckBox _chkLabelShowStore = null!;
     private CheckBox _chkLabelShowPrice = null!;
+    private CheckBox _chkLabelShowDiscountPrice = null!;
 
     // Security Controls
     private ComboBox _cmbQ1 = null!;
@@ -810,9 +811,11 @@ public partial class SettingsForm : Form
 
         var pnlLabelFlags = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 4, 0, 4) };
         _chkLabelShowStore = new CheckBox { Text = "Show Store Name", Checked = true, AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 16, 0) };
-        _chkLabelShowPrice = new CheckBox { Text = "Show Selling Price", Checked = true, AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 0, 0) };
+        _chkLabelShowPrice = new CheckBox { Text = "Show Selling Price", Checked = true, AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 16, 0) };
+        _chkLabelShowDiscountPrice = new CheckBox { Text = "Show Discount Price by Default (2x / Sale Price)", Checked = false, AutoSize = true, ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 2, 0, 0) };
         pnlLabelFlags.Controls.Add(_chkLabelShowStore);
         pnlLabelFlags.Controls.Add(_chkLabelShowPrice);
+        pnlLabelFlags.Controls.Add(_chkLabelShowDiscountPrice);
         layoutPrinter.Controls.Add(new Label { Text = "Sticker Details", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 7);
         layoutPrinter.Controls.Add(pnlLabelFlags, 1, 7);
 
@@ -1828,6 +1831,7 @@ public partial class SettingsForm : Form
 
                 _chkLabelShowStore.Checked = !bool.TryParse(settings.GetValueOrDefault("LabelShowStoreName", "true"), out bool lss) || lss;
                 _chkLabelShowPrice.Checked = !bool.TryParse(settings.GetValueOrDefault("LabelShowPrice", "true"), out bool lsp) || lsp;
+                _chkLabelShowDiscountPrice.Checked = bool.TryParse(settings.GetValueOrDefault("LabelShowDiscountedPrice", "false"), out bool lsd) && lsd;
 
                 if (int.TryParse(settings.GetValueOrDefault("ReceiptCopies", "1"), out int copiesVal) && copiesVal >= 1 && copiesVal <= 3)
                 {
@@ -2032,6 +2036,7 @@ public partial class SettingsForm : Form
             await _settingService.SetValueAsync("LabelDefaultCodeType", _cmbLabelCodeType.SelectedIndex == 1 ? "QrCode" : "Barcode128");
             await _settingService.SetValueAsync("LabelShowStoreName", _chkLabelShowStore.Checked.ToString());
             await _settingService.SetValueAsync("LabelShowPrice", _chkLabelShowPrice.Checked.ToString());
+            await _settingService.SetValueAsync("LabelShowDiscountedPrice", _chkLabelShowDiscountPrice.Checked.ToString());
 
             // Save Security Questions
             if (_cmbQ1.SelectedItem != null) await _settingService.SetValueAsync("AdminRecoveryQ1", _cmbQ1.SelectedItem.ToString()!);
