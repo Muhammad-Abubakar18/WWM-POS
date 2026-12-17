@@ -46,6 +46,8 @@ public sealed class BarcodePrintDialog : Form
     private string _storeName = AppConstants.AppName;
     private string _currency = AppConstants.DefaultCurrency;
     private LabelSettingsDto _settings = new();
+    private readonly Dictionary<LabelPrintItemDto, decimal> _originalSellingPrices = new();
+    private bool _isUpdatingCells;
 
     public IReadOnlyList<LabelPrintItemDto> Items => _items;
 
@@ -57,6 +59,10 @@ public sealed class BarcodePrintDialog : Form
         _barcodeService = barcodeService ?? throw new ArgumentNullException(nameof(barcodeService));
         _settingService = settingService ?? throw new ArgumentNullException(nameof(settingService));
         _items = items ?? throw new ArgumentNullException(nameof(items));
+        foreach (var item in _items)
+        {
+            _originalSellingPrices[item] = item.SellingPrice;
+        }
 
         InitializeComponent();
         Load += async (_, __) => await LoadSettingsAndPopulateAsync();
@@ -263,6 +269,7 @@ public sealed class BarcodePrintDialog : Form
                 _gridItems.Columns["ColDiscPrice"].Visible = _chkDiscountedPrice.Checked;
             if (_txtBulkDiscPrice != null)
                 _txtBulkDiscPrice.Enabled = _chkDiscountedPrice.Checked;
+            ApplyDiscountModeToGrid(_chkDiscountedPrice.Checked);
             RefreshPreview();
         };
 
@@ -641,8 +648,47 @@ public sealed class BarcodePrintDialog : Form
         UpdateTotalStickers();
     }
 
+    private void ApplyDiscountModeToGrid(bool enableDiscount)
+    {
+        _isUpdatingCells = true;
+        try
+        {
+            foreach (var item in _items)
+            {
+                decimal origSale = _originalSellingPrices.TryGetValue(item, out var orig) ? orig : item.SellingPrice;
+                if (enableDiscount)
+                {
+                    item.DiscountedPrice = origSale;
+                    item.SellingPrice = origSale * 2m;
+                }
+                else
+                {
+                    item.SellingPrice = origSale;
+                    item.DiscountedPrice = null;
+                }
+            }
+
+            if (_gridItems != null)
+            {
+                foreach (DataGridViewRow row in _gridItems.Rows)
+                {
+                    if (row.Tag is not LabelPrintItemDto item) continue;
+                    row.Cells["ColPrice"].Value = item.SellingPrice.ToString("0.##");
+                    row.Cells["ColDiscPrice"].Value = item.DiscountedPrice.HasValue
+                        ? item.DiscountedPrice.Value.ToString("0.##")
+                        : "";
+                }
+            }
+        }
+        finally
+        {
+            _isUpdatingCells = false;
+        }
+    }
+
     private void OnGridCellChanged(int rowIndex)
     {
+        if (_isUpdatingCells) return;
         if (rowIndex < 0 || rowIndex >= _gridItems.Rows.Count) return;
         var row = _gridItems.Rows[rowIndex];
         if (row.Tag is not LabelPrintItemDto item) return;

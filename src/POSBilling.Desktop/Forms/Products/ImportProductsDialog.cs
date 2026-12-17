@@ -18,6 +18,7 @@ public sealed class ImportProductsDialog : Form
     private readonly int? _currentUserId;
 
     private TextBox _txtFilePath = null!;
+    private TextBox _txtSearch = null!;
     private ComboBox _cmbWorksheet = null!;
     private NumericUpDown _numTransport = null!;
     private NumericUpDown _numProfit = null!;
@@ -31,6 +32,7 @@ public sealed class ImportProductsDialog : Form
     private Button _btnImport = null!;
 
     private List<ExcelProductImportRow> _rows = new();
+    private readonly HashSet<ExcelProductImportRow> _includedRows = new();
     private bool _isUpdatingGrid;
     private bool _isSwitchingSheet;
 
@@ -62,7 +64,7 @@ public sealed class ImportProductsDialog : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 6,
+            RowCount = 7,
             Padding = new Padding(16),
             BackColor = AppTheme.BackgroundDark
         };
@@ -70,8 +72,9 @@ public sealed class ImportProductsDialog : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 1: File & Sheet picker bar
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F)); // 2: Transport & Profit controls
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));  // 3: Formula banner
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // 4: Preview grid
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 5: Footer actions
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));  // 4: Search bar
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // 5: Preview grid
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 6: Footer actions
 
         // 0. Header
         var pnlHeader = new TableLayoutPanel
@@ -113,13 +116,13 @@ public sealed class ImportProductsDialog : Form
             Padding = new Padding(8, 6, 8, 6),
             Margin = new Padding(0, 0, 0, 8)
         };
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 185F)); // Browse btn
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 195F)); // Browse btn
         pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));  // File path
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58F));  // "Sheet:" label
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 72F));  // "Sheet:" label
         pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 175F)); // Sheet dropdown
-        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 205F)); // Sample template btn
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 215F)); // Sample template btn
 
-        var btnBrowse = new Button { Text = "📂 Browse Excel / CSV", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 8, 2) };
+        var btnBrowse = new Button { Text = "📂 Browse Excel", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 8, 2) };
         AppTheme.StylePrimaryButton(btnBrowse);
         btnBrowse.Click += (s, e) => BrowseAndLoadFile();
 
@@ -188,7 +191,7 @@ public sealed class ImportProductsDialog : Form
         pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F)); // Inputs
         pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F)); // Checkboxes
 
-        var lblTransport = new Label { Text = "Transport Charges (PKR / item):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblTransport = new Label { Text = "Transport Charges (PKR):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         var lblProfit = new Label { Text = "Profit Added (PKR / item):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         var lblDup = new Label { Text = "If Product Already Exists:", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         var lblFallbackCat = new Label { Text = "Default Category (if blank):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
@@ -398,12 +401,59 @@ public sealed class ImportProductsDialog : Form
         pnlFooter.Controls.Add(btnCancel, 1, 0);
         pnlFooter.Controls.Add(_btnImport, 2, 0);
 
+        // 4. Search Bar
+        var pnlSearch = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = AppTheme.BackgroundCard,
+            Padding = new Padding(8, 5, 8, 5),
+            Margin = new Padding(0, 0, 0, 6)
+        };
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pnlSearch.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95F));
+
+        var lblSearch = new Label
+        {
+            Text = "🔍 Search:",
+            Font = AppTheme.FontBodyBold,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        _txtSearch = new TextBox
+        {
+            PlaceholderText = "Search by product name, category, barcode, size, or color...",
+            Dock = DockStyle.Fill,
+            Font = AppTheme.FontBody,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            BorderStyle = BorderStyle.FixedSingle,
+            Margin = new Padding(0, 2, 8, 2)
+        };
+        _txtSearch.TextChanged += (s, e) => PopulateGrid();
+
+        var btnClearSearch = new Button
+        {
+            Text = "✕ Clear",
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 1, 0, 1)
+        };
+        AppTheme.StyleSecondaryButton(btnClearSearch);
+        btnClearSearch.Click += (s, e) => { _txtSearch.Text = ""; _txtSearch.Focus(); };
+
+        pnlSearch.Controls.Add(lblSearch, 0, 0);
+        pnlSearch.Controls.Add(_txtSearch, 1, 0);
+        pnlSearch.Controls.Add(btnClearSearch, 2, 0);
+
         root.Controls.Add(pnlHeader, 0, 0);
         root.Controls.Add(pnlFile, 0, 1);
         root.Controls.Add(pnlOptions, 0, 2);
         root.Controls.Add(pnlFormula, 0, 3);
-        root.Controls.Add(_gridPreview, 0, 4);
-        root.Controls.Add(pnlFooter, 0, 5);
+        root.Controls.Add(pnlSearch, 0, 4);
+        root.Controls.Add(_gridPreview, 0, 5);
+        root.Controls.Add(pnlFooter, 0, 6);
 
         Controls.Add(root);
     }
@@ -443,8 +493,7 @@ public sealed class ImportProductsDialog : Form
             _isSwitchingSheet = false;
 
             string? selectedSheet = _cmbWorksheet.SelectedItem?.ToString();
-            _rows = ExcelProductImportService.ParseFile(ofd.FileName, selectedSheet);
-            PopulateGrid();
+            SetLoadedRows(ExcelProductImportService.ParseFile(ofd.FileName, selectedSheet));
         }
         catch (Exception ex)
         {
@@ -459,13 +508,27 @@ public sealed class ImportProductsDialog : Form
         try
         {
             string? sheet = _cmbWorksheet.SelectedItem?.ToString();
-            _rows = ExcelProductImportService.ParseFile(_txtFilePath.Text, sheet);
-            PopulateGrid();
+            SetLoadedRows(ExcelProductImportService.ParseFile(_txtFilePath.Text, sheet));
         }
         catch (Exception ex)
         {
             UIHelper.ShowError($"Failed to read worksheet: {ex.Message}");
         }
+    }
+
+    private void SetLoadedRows(List<ExcelProductImportRow> rows)
+    {
+        _rows = rows;
+        _includedRows.Clear();
+        foreach (var r in _rows)
+        {
+            if (r.IsValid)
+                _includedRows.Add(r);
+        }
+        if (_txtSearch != null && !string.IsNullOrEmpty(_txtSearch.Text))
+            _txtSearch.Text = "";
+        else
+            PopulateGrid();
     }
 
     private void DownloadTemplate()
@@ -499,8 +562,18 @@ public sealed class ImportProductsDialog : Form
         decimal transport = _numTransport.Value;
         decimal profit = _numProfit.Value;
         bool autoCalcSale = _chkAutoCalcSale.Checked;
+        string term = _txtSearch?.Text.Trim() ?? string.Empty;
 
-        foreach (var row in _rows)
+        var visibleRows = string.IsNullOrEmpty(term)
+            ? _rows
+            : _rows.Where(r =>
+                r.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                r.CategoryName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                (r.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (r.Size?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (r.Color?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+
+        foreach (var row in visibleRows)
         {
             decimal finalPurchase = ExcelProductImportService.CalculateFinalPurchasePrice(row.SheetPurchasePrice, transport);
             decimal finalSale = ExcelProductImportService.CalculateSalePrice(finalPurchase, profit, row.SheetSellingPrice, autoCalcSale);
@@ -508,8 +581,9 @@ public sealed class ImportProductsDialog : Form
             string status = row.IsValid
                 ? (row.MergedCount > 1 ? $"Ready (Merged {row.MergedCount}x)" : "Ready")
                 : row.ValidationError!;
+            bool isChecked = _includedRows.Contains(row);
             int idx = _gridPreview.Rows.Add(
-                row.IsValid,
+                isChecked,
                 row.RowNumber,
                 status,
                 row.Name,
@@ -569,6 +643,11 @@ public sealed class ImportProductsDialog : Form
         string colName = _gridPreview.Columns[e.ColumnIndex].Name;
         if (colName == "Include")
         {
+            bool isChecked = gridRow.Cells["Include"].Value is bool b && b;
+            if (isChecked)
+                _includedRows.Add(row);
+            else
+                _includedRows.Remove(row);
             UpdateSummary();
             return;
         }
@@ -611,34 +690,22 @@ public sealed class ImportProductsDialog : Form
 
     private void UpdateSummary()
     {
-        int total = _gridPreview.Rows.Count;
-        int selected = 0;
-        int errors = 0;
-
-        foreach (DataGridViewRow r in _gridPreview.Rows)
-        {
-            if (r.Tag is ExcelProductImportRow row && !row.IsValid)
-                errors++;
-            if (r.Cells["Include"].Value is bool isChecked && isChecked)
-                selected++;
-        }
+        int total = _rows.Count;
+        int showing = _gridPreview.Rows.Count;
+        int selected = _includedRows.Count(r => r.IsValid);
+        int errors = _rows.Count(r => !r.IsValid);
 
         _lblSummary.Text = total == 0
             ? "No file loaded yet."
-            : $"Loaded Rows: {total}   |   Selected for Import: {selected}   |   Errors: {errors}";
+            : (showing == total
+                ? $"Loaded Rows: {total}   |   Selected for Import: {selected}   |   Errors: {errors}"
+                : $"Showing: {showing} of {total}   |   Selected for Import: {selected}   |   Errors: {errors}");
         _btnImport.Enabled = selected > 0;
     }
 
     private async Task ExecuteImportAsync()
     {
-        var selectedRows = new List<ExcelProductImportRow>();
-        foreach (DataGridViewRow gridRow in _gridPreview.Rows)
-        {
-            if (gridRow.Cells["Include"].Value is bool isChecked && isChecked && gridRow.Tag is ExcelProductImportRow row)
-            {
-                selectedRows.Add(row);
-            }
-        }
+        var selectedRows = _rows.Where(r => _includedRows.Contains(r) && r.IsValid).ToList();
 
         if (selectedRows.Count == 0)
         {
