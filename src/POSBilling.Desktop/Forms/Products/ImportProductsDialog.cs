@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -19,6 +18,7 @@ public sealed class ImportProductsDialog : Form
     private readonly int? _currentUserId;
 
     private TextBox _txtFilePath = null!;
+    private ComboBox _cmbWorksheet = null!;
     private NumericUpDown _numTransport = null!;
     private NumericUpDown _numProfit = null!;
     private CheckBox _chkAutoCalcSale = null!;
@@ -32,6 +32,7 @@ public sealed class ImportProductsDialog : Form
 
     private List<ExcelProductImportRow> _rows = new();
     private bool _isUpdatingGrid;
+    private bool _isSwitchingSheet;
 
     public ImportProductsDialog(
         IProductService productService,
@@ -50,8 +51,8 @@ public sealed class ImportProductsDialog : Form
     {
         Text = "Walk & Wear Mall — Import Products from Excel / CSV";
         StartPosition = FormStartPosition.CenterParent;
-        Size = new Size(1180, 740);
-        MinimumSize = new Size(980, 620);
+        Size = new Size(1240, 780);
+        MinimumSize = new Size(1060, 650);
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;
@@ -65,43 +66,60 @@ public sealed class ImportProductsDialog : Form
             Padding = new Padding(16),
             BackColor = AppTheme.BackgroundDark
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 0: Header
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 1: File picker bar
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 114F)); // 2: Transport & Profit controls
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));  // 3: Formula banner
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));  // 0: Header
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 1: File & Sheet picker bar
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F)); // 2: Transport & Profit controls
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));  // 3: Formula banner
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // 4: Preview grid
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 5: Footer actions
 
         // 0. Header
-        var pnlHeader = new Panel { Dock = DockStyle.Fill };
+        var pnlHeader = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        pnlHeader.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+        pnlHeader.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+
         var lblTitle = new Label
         {
             Text = "📥 Bulk Import Products from Excel / CSV",
             Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
             ForeColor = AppTheme.AccentPrimary,
-            Location = new Point(0, 0),
-            AutoSize = true
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
         var lblSub = new Label
         {
             Text = "Upload your product sheet, enter Transport Charges & Profit, verify calculated prices below, then import.",
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(2, 26),
-            AutoSize = true
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
-        pnlHeader.Controls.Add(lblTitle);
-        pnlHeader.Controls.Add(lblSub);
+        pnlHeader.Controls.Add(lblTitle, 0, 0);
+        pnlHeader.Controls.Add(lblSub, 0, 1);
 
-        // 1. File Picker Bar
-        var pnlFile = new Panel
+        // 1. File & Sheet Picker Bar
+        var pnlFile = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            ColumnCount = 5,
+            RowCount = 1,
             BackColor = AppTheme.BackgroundCard,
-            Padding = new Padding(10, 8, 10, 8),
+            Padding = new Padding(8, 6, 8, 6),
             Margin = new Padding(0, 0, 0, 8)
         };
-        var btnBrowse = new Button { Text = "📂 Browse Excel / CSV", Width = 175, Height = 32, Location = new Point(10, 6) };
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 185F)); // Browse btn
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));  // File path
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58F));  // "Sheet:" label
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 175F)); // Sheet dropdown
+        pnlFile.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 205F)); // Sample template btn
+
+        var btnBrowse = new Button { Text = "📂 Browse Excel / CSV", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 8, 2) };
         AppTheme.StylePrimaryButton(btnBrowse);
         btnBrowse.Click += (s, e) => BrowseAndLoadFile();
 
@@ -109,127 +127,121 @@ public sealed class ImportProductsDialog : Form
         {
             ReadOnly = true,
             PlaceholderText = "Select a .xlsx, .xlsm, or .csv file...",
-            Location = new Point(195, 9),
-            Width = 710,
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 5, 8, 5),
             BackColor = AppTheme.BackgroundInput,
             ForeColor = AppTheme.TextPrimary,
             BorderStyle = BorderStyle.FixedSingle,
             Font = AppTheme.FontBody
         };
 
-        var btnTemplate = new Button
+        var lblSheet = new Label
         {
-            Text = "📄 Sample Excel Template",
-            Width = 195,
-            Height = 32,
-            Location = new Point(920, 6),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            Text = "Sheet:",
+            Font = AppTheme.FontBodyBold,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleRight,
+            Margin = new Padding(0, 0, 4, 0)
         };
+
+        _cmbWorksheet = new ComboBox
+        {
+            Dock = DockStyle.Fill,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Font = AppTheme.FontBody,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            Enabled = false,
+            Margin = new Padding(0, 4, 8, 4)
+        };
+        _cmbWorksheet.SelectedIndexChanged += (s, e) =>
+        {
+            if (_isSwitchingSheet || _cmbWorksheet.SelectedItem == null) return;
+            LoadSelectedWorksheet();
+        };
+
+        var btnTemplate = new Button { Text = "📄 Sample Template", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
         AppTheme.StyleSecondaryButton(btnTemplate);
         btnTemplate.Click += (s, e) => DownloadTemplate();
 
-        pnlFile.Controls.Add(btnBrowse);
-        pnlFile.Controls.Add(_txtFilePath);
-        pnlFile.Controls.Add(btnTemplate);
+        pnlFile.Controls.Add(btnBrowse, 0, 0);
+        pnlFile.Controls.Add(_txtFilePath, 1, 0);
+        pnlFile.Controls.Add(lblSheet, 2, 0);
+        pnlFile.Controls.Add(_cmbWorksheet, 3, 0);
+        pnlFile.Controls.Add(btnTemplate, 4, 0);
 
-        // 2. Pricing & Import Options Card
-        var pnlOptions = new Panel
+        // 2. Pricing & Import Options Card (TableLayoutPanel prevents any DPI overlap)
+        var pnlOptions = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 3,
             BackColor = AppTheme.BackgroundCard,
             Padding = new Padding(12, 8, 12, 8),
             Margin = new Padding(0, 0, 0, 6)
         };
+        pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        pnlOptions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F)); // Labels
+        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F)); // Inputs
+        pnlOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F)); // Checkboxes
 
-        var lblTransport = new Label
-        {
-            Text = "Transport Charges (PKR / item):",
-            Font = AppTheme.FontBodyBold,
-            Location = new Point(12, 12),
-            AutoSize = true
-        };
+        var lblTransport = new Label { Text = "Transport Charges (PKR / item):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblProfit = new Label { Text = "Profit Added (PKR / item):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblDup = new Label { Text = "If Product Already Exists:", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblFallbackCat = new Label { Text = "Default Category (if blank):", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+
         _numTransport = new NumericUpDown
         {
-            Location = new Point(12, 34),
-            Width = 195,
+            Dock = DockStyle.Fill,
             Maximum = 10000000,
             DecimalPlaces = 2,
             ThousandsSeparator = true,
             Value = 0,
-            Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 4, 14, 4)
         };
         _numTransport.ValueChanged += (s, e) => RecalculatePreviewPrices();
 
-        var lblProfit = new Label
-        {
-            Text = "Profit Added (PKR / item):",
-            Font = AppTheme.FontBodyBold,
-            Location = new Point(235, 12),
-            AutoSize = true
-        };
         _numProfit = new NumericUpDown
         {
-            Location = new Point(235, 34),
-            Width = 195,
+            Dock = DockStyle.Fill,
             Maximum = 10000000,
             DecimalPlaces = 2,
             ThousandsSeparator = true,
             Value = 0,
-            Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 4, 14, 4)
         };
         _numProfit.ValueChanged += (s, e) => RecalculatePreviewPrices();
 
-        _chkAutoCalcSale = new CheckBox
-        {
-            Text = "Auto-calculate Sale Price = (Purchase + Transport) + Profit",
-            Checked = true,
-            Location = new Point(12, 74),
-            AutoSize = true,
-            Font = AppTheme.FontSmall,
-            ForeColor = AppTheme.TextPrimary
-        };
-        _chkAutoCalcSale.CheckedChanged += (s, e) => RecalculatePreviewPrices();
-
-        var lblDup = new Label
-        {
-            Text = "If Product Already Exists:",
-            Font = AppTheme.FontBodyBold,
-            Location = new Point(460, 12),
-            AutoSize = true
-        };
         _cmbDuplicateMode = new ComboBox
         {
-            Location = new Point(460, 34),
-            Width = 240,
+            Dock = DockStyle.Fill,
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = AppTheme.FontBody,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 4, 14, 4)
         };
         _cmbDuplicateMode.Items.Add("Skip Existing Products");
         _cmbDuplicateMode.Items.Add("Update Price & Add Stock");
         _cmbDuplicateMode.SelectedIndex = 0;
 
-        var lblFallbackCat = new Label
-        {
-            Text = "Default Category (if blank in sheet):",
-            Font = AppTheme.FontBodyBold,
-            Location = new Point(730, 12),
-            AutoSize = true
-        };
         _cmbFallbackCategory = new ComboBox
         {
-            Location = new Point(730, 34),
-            Width = 250,
+            Dock = DockStyle.Fill,
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = AppTheme.FontBody,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 4, 0, 4)
         };
         foreach (var c in _categories)
         {
@@ -239,32 +251,46 @@ public sealed class ImportProductsDialog : Form
         if (_cmbFallbackCategory.Items.Count > 0)
             _cmbFallbackCategory.SelectedIndex = 0;
 
+        _chkAutoCalcSale = new CheckBox
+        {
+            Text = "Auto-calculate Sale Price = (Purchase + Transport) + Profit",
+            Checked = true,
+            Dock = DockStyle.Fill,
+            Font = AppTheme.FontSmall,
+            ForeColor = AppTheme.TextPrimary
+        };
+        _chkAutoCalcSale.CheckedChanged += (s, e) => RecalculatePreviewPrices();
+
         _chkCreateCategories = new CheckBox
         {
             Text = "Auto-create missing categories found in sheet",
             Checked = true,
-            Location = new Point(460, 74),
-            AutoSize = true,
+            Dock = DockStyle.Fill,
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextPrimary
         };
 
-        pnlOptions.Controls.AddRange(new Control[]
-        {
-            lblTransport, _numTransport,
-            lblProfit, _numProfit,
-            _chkAutoCalcSale,
-            lblDup, _cmbDuplicateMode,
-            lblFallbackCat, _cmbFallbackCategory,
-            _chkCreateCategories
-        });
+        pnlOptions.Controls.Add(lblTransport, 0, 0);
+        pnlOptions.Controls.Add(lblProfit, 1, 0);
+        pnlOptions.Controls.Add(lblDup, 2, 0);
+        pnlOptions.Controls.Add(lblFallbackCat, 3, 0);
+
+        pnlOptions.Controls.Add(_numTransport, 0, 1);
+        pnlOptions.Controls.Add(_numProfit, 1, 1);
+        pnlOptions.Controls.Add(_cmbDuplicateMode, 2, 1);
+        pnlOptions.Controls.Add(_cmbFallbackCategory, 3, 1);
+
+        pnlOptions.Controls.Add(_chkAutoCalcSale, 0, 2);
+        pnlOptions.SetColumnSpan(_chkAutoCalcSale, 2);
+        pnlOptions.Controls.Add(_chkCreateCategories, 2, 2);
+        pnlOptions.SetColumnSpan(_chkCreateCategories, 2);
 
         // 3. Formula Banner
         var pnlFormula = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Color.FromArgb(240, 249, 255),
-            Padding = new Padding(10, 6, 10, 6),
+            Padding = new Padding(10, 4, 10, 4),
             Margin = new Padding(0, 0, 0, 6)
         };
         _lblFormulaBanner = new Label
@@ -334,42 +360,43 @@ public sealed class ImportProductsDialog : Form
         _gridPreview.CellValueChanged += GridPreview_CellValueChanged;
 
         // 5. Footer
-        var pnlFooter = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0) };
+        var pnlFooter = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            Padding = new Padding(0, 8, 0, 0)
+        };
+        pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
+        pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230F));
+
         _lblSummary = new Label
         {
             Text = "No file loaded yet.",
             Font = AppTheme.FontBodyBold,
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(0, 14),
-            AutoSize = true
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
 
-        var btnCancel = new Button
-        {
-            Text = "Cancel",
-            Width = 110,
-            Height = 36,
-            Location = new Point(800, 6),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
-        };
+        var btnCancel = new Button { Text = "Cancel", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 10, 2) };
         AppTheme.StyleSecondaryButton(btnCancel);
         btnCancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
         _btnImport = new Button
         {
             Text = "✅ Import Selected Products",
-            Width = 220,
-            Height = 36,
-            Location = new Point(920, 6),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2),
             Enabled = false
         };
         AppTheme.StylePrimaryButton(_btnImport);
         _btnImport.Click += async (s, e) => await ExecuteImportAsync();
 
-        pnlFooter.Controls.Add(_lblSummary);
-        pnlFooter.Controls.Add(btnCancel);
-        pnlFooter.Controls.Add(_btnImport);
+        pnlFooter.Controls.Add(_lblSummary, 0, 0);
+        pnlFooter.Controls.Add(btnCancel, 1, 0);
+        pnlFooter.Controls.Add(_btnImport, 2, 0);
 
         root.Controls.Add(pnlHeader, 0, 0);
         root.Controls.Add(pnlFile, 0, 1);
@@ -395,12 +422,49 @@ public sealed class ImportProductsDialog : Form
         try
         {
             _txtFilePath.Text = ofd.FileName;
-            _rows = ExcelProductImportService.ParseFile(ofd.FileName);
+            _isSwitchingSheet = true;
+            _cmbWorksheet.Items.Clear();
+
+            var sheets = ExcelProductImportService.GetWorksheetNames(ofd.FileName);
+            if (sheets.Count > 0)
+            {
+                foreach (var s in sheets)
+                    _cmbWorksheet.Items.Add(s);
+
+                string? best = ExcelProductImportService.DetectBestWorksheetName(ofd.FileName);
+                int idx = best != null ? sheets.FindIndex(s => s.Equals(best, StringComparison.OrdinalIgnoreCase)) : 0;
+                _cmbWorksheet.SelectedIndex = idx >= 0 ? idx : 0;
+                _cmbWorksheet.Enabled = sheets.Count > 1;
+            }
+            else
+            {
+                _cmbWorksheet.Enabled = false;
+            }
+            _isSwitchingSheet = false;
+
+            string? selectedSheet = _cmbWorksheet.SelectedItem?.ToString();
+            _rows = ExcelProductImportService.ParseFile(ofd.FileName, selectedSheet);
             PopulateGrid();
         }
         catch (Exception ex)
         {
+            _isSwitchingSheet = false;
             UIHelper.ShowError($"Failed to read file: {ex.Message}");
+        }
+    }
+
+    private void LoadSelectedWorksheet()
+    {
+        if (string.IsNullOrWhiteSpace(_txtFilePath.Text)) return;
+        try
+        {
+            string? sheet = _cmbWorksheet.SelectedItem?.ToString();
+            _rows = ExcelProductImportService.ParseFile(_txtFilePath.Text, sheet);
+            PopulateGrid();
+        }
+        catch (Exception ex)
+        {
+            UIHelper.ShowError($"Failed to read worksheet: {ex.Message}");
         }
     }
 

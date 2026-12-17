@@ -247,4 +247,20 @@ public class ExcelProductImportTests
             Assert.Equal(6, movement.Quantity);
         }
     }
+
+    [Fact]
+    public void ParseFile_RealStockPurchaseBillsSummaryIfPresent_DetectsAllBillsDataAndRows()
+    {
+        const string path = @"C:\Users\QS\Downloads\Stock_Purchase_Bills_Summary.xlsx";
+        if (!File.Exists(path))
+            return;
+
+        string? bestSheet = ExcelProductImportService.DetectBestWorksheetName(path);
+        Assert.Equal("All_Bills_Data", bestSheet);
+
+        var rows = ExcelProductImportService.ParseFile(path);
+        Assert.NotEmpty(rows);
+        Assert.All(rows, r => Assert.True(r.IsValid, $"Row {r.RowNumber} invalid: {r.ValidationError}"));
+        Assert.Contains(rows, r => r.Name == "K88" && r.SheetPurchasePrice == 4700m && r.Stock == 12);
+    }
 }

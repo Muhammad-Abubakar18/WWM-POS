@@ -7,6 +7,19 @@ namespace POSBilling.Business.Services;
 
 public static class ExcelProductImportService
 {
+    private static readonly string[] NameKeys = { "Product Name", "Name", "Item", "Item Name", "Title", "Product", "Particulars" };
+    private static readonly string[] CategoryKeys = { "Category", "Category Name", "Cat" };
+    private static readonly string[] UnitKeys = { "Unit", "UOM", "Measurement" };
+    private static readonly string[] PurchaseKeys = { "Purchase Price", "Purchase", "Cost", "Cost Price", "Buy Price", "Rate", "Avg Unit Price (PKR)", "Avg Unit Price" };
+    private static readonly string[] GenericPriceKeys = { "Price (PKR)", "Unit Price (PKR)", "Unit Price", "Price" };
+    private static readonly string[] SaleKeys = { "Sale Price (Optional)", "Sale Price", "Selling Price", "Retail Price", "MRP" };
+    private static readonly string[] StockKeys = { "Stock", "Qty", "Quantity", "Current Stock", "Opening Stock", "Total Stock" };
+    private static readonly string[] MinStockKeys = { "Min Stock", "Minimum Stock", "Reorder Level" };
+    private static readonly string[] BarcodeKeys = { "Barcode / SKU", "Barcode", "SKU", "Code" };
+    private static readonly string[] SizeKeys = { "Size" };
+    private static readonly string[] ColorKeys = { "Color", "Colour" };
+    private static readonly string[] DescriptionKeys = { "Description", "Notes", "Remarks" };
+
     public static decimal CalculateFinalPurchasePrice(decimal sheetPurchasePrice, decimal transportChargesPerUnit)
     {
         decimal purchase = Math.Max(0m, sheetPurchasePrice);
@@ -45,7 +58,46 @@ public static class ExcelProductImportService
         return "Pcs";
     }
 
-    public static List<ExcelProductImportRow> ParseFile(string filePath)
+    public static List<string> GetWorksheetNames(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return new List<string>();
+
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext != ".xlsx" && ext != ".xlsm")
+            return new List<string>();
+
+        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var workbook = new XLWorkbook(stream);
+        return workbook.Worksheets.Select(w => w.Name).ToList();
+    }
+
+    public static string? DetectBestWorksheetName(string filePath)
+    {
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext != ".xlsx" && ext != ".xlsm")
+            return null;
+
+        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var workbook = new XLWorkbook(stream);
+
+        string? bestName = workbook.Worksheets.FirstOrDefault()?.Name;
+        int bestScore = -1;
+
+        foreach (var ws in workbook.Worksheets)
+        {
+            var (_, score) = FindBestHeaderRow(ws);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestName = ws.Name;
+            }
+        }
+
+        return bestName;
+    }
+
+    public static List<ExcelProductImportRow> ParseFile(string filePath, string? worksheetName = null)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
             throw new FileNotFoundException("Selected Excel/CSV file could not be found.", filePath);
@@ -55,7 +107,7 @@ public static class ExcelProductImportService
             return ParseCsv(filePath);
 
         if (ext == ".xlsx" || ext == ".xlsm")
-            return ParseXlsx(filePath);
+            return ParseXlsx(filePath, worksheetName);
 
         throw new NotSupportedException($"Unsupported file format '{ext}'. Please select an .xlsx, .xlsm, or .csv file.");
     }
@@ -117,18 +169,94 @@ public static class ExcelProductImportService
         workbook.SaveAs(filePath);
     }
 
-    private static List<ExcelProductImportRow> ParseXlsx(string filePath)
+    private static (int HeaderRowNumber, int Score) FindBestHeaderRow(IXLWorksheet ws)
+    {
+        var usedRange = ws.RangeUsed();
+        if (usedRange == null)
+            return (1, 0);
+
+        int firstRow = usedRange.FirstRow().RowNumber();
+        int lastRow = Math.Min(usedRange.LastRow().RowNumber(), firstRow + 20);
+        int firstCol = usedRange.FirstColumn().ColumnNumber();
+        int lastCol = usedRange.LastColumn().ColumnNumber();
+
+        int bestRow = firstRow;
+        int bestScore = -1;
+
+        for (int r = firstRow; r <= lastRow; r++)
+        {
+            var headers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int c = firstCol; c <= lastCol; c++)
+            {
+                string h = NormalizeHeader(ws.Cell(r, c).GetFormattedString());
+                if (!string.IsNullOrEmpty(h))
+                    headers.Add(h);
+            }
+
+            if (headers.Count == 0) continue;
+
+            int score = 0;
+            bool hasName = NameKeys.Any(k => headers.Contains(NormalizeHeader(k)));
+            bool hasPurchase = PurchaseKeys.Any(k => headers.Contains(NormalizeHeader(k))) ||
+                               GenericPriceKeys.Any(k => headers.Contains(NormalizeHeader(k)));
+            bool hasStock = StockKeys.Any(k => headers.Contains(NormalizeHeader(k)));
+            bool hasCategory = CategoryKeys.Any(k => headers.Contains(NormalizeHeader(k)));
+            bool hasBarcode = BarcodeKeys.Any(k => headers.Contains(NormalizeHeader(k)));
+
+            if (hasName) score += 5;
+            if (hasPurchase) score += 3;
+            if (hasStock) score += 2;
+            if (hasCategory) score += 1;
+            if (hasBarcode) score += 1;
+
+            // Slight bonus for sheets that aren't summary-only
+            if (headers.Contains(NormalizeHeader("Appearances (Bills)")))
+                score -= 1;
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestRow = r;
+            }
+        }
+
+        return (bestRow, bestScore);
+    }
+
+    private static List<ExcelProductImportRow> ParseXlsx(string filePath, string? worksheetName)
     {
         using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var workbook = new XLWorkbook(stream);
-        var ws = workbook.Worksheets.FirstOrDefault()
-            ?? throw new InvalidOperationException("The Excel workbook does not contain any worksheets.");
+
+        IXLWorksheet? ws = null;
+        if (!string.IsNullOrWhiteSpace(worksheetName))
+        {
+            ws = workbook.Worksheets.FirstOrDefault(w => w.Name.Equals(worksheetName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (ws == null)
+        {
+            int bestScore = -1;
+            foreach (var candidate in workbook.Worksheets)
+            {
+                var (_, score) = FindBestHeaderRow(candidate);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    ws = candidate;
+                }
+            }
+            ws ??= workbook.Worksheets.FirstOrDefault();
+        }
+
+        if (ws == null)
+            throw new InvalidOperationException("The Excel workbook does not contain any worksheets.");
 
         var usedRange = ws.RangeUsed();
         if (usedRange == null)
             return new List<ExcelProductImportRow>();
 
-        int firstRow = usedRange.FirstRow().RowNumber();
+        var (headerRow, _) = FindBestHeaderRow(ws);
         int lastRow = usedRange.LastRow().RowNumber();
         int firstCol = usedRange.FirstColumn().ColumnNumber();
         int lastCol = usedRange.LastColumn().ColumnNumber();
@@ -136,15 +264,17 @@ public static class ExcelProductImportService
         var headerMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int col = firstCol; col <= lastCol; col++)
         {
-            string headerText = NormalizeHeader(ws.Cell(firstRow, col).GetFormattedString());
+            string headerText = NormalizeHeader(ws.Cell(headerRow, col).GetFormattedString());
             if (!string.IsNullOrEmpty(headerText) && !headerMap.ContainsKey(headerText))
             {
                 headerMap[headerText] = col;
             }
         }
 
+        bool hasExplicitPurchaseCol = PurchaseKeys.Any(k => headerMap.ContainsKey(NormalizeHeader(k)));
+
         var rows = new List<ExcelProductImportRow>();
-        for (int r = firstRow + 1; r <= lastRow; r++)
+        for (int r = headerRow + 1; r <= lastRow; r++)
         {
             bool allBlank = true;
             for (int c = firstCol; c <= lastCol; c++)
@@ -163,29 +293,70 @@ public static class ExcelProductImportService
                 {
                     if (headerMap.TryGetValue(NormalizeHeader(k), out int colIdx))
                     {
-                        return ws.Cell(r, colIdx).GetFormattedString().Trim();
+                        var cell = ws.Cell(r, colIdx);
+                        string formatted = cell.GetFormattedString().Trim();
+                        if (!string.IsNullOrEmpty(formatted))
+                            return formatted;
+                        return cell.Value.ToString().Trim();
                     }
                 }
                 return string.Empty;
             }
 
+            string name = GetCell(NameKeys);
+            if (IsSummaryOrTotalRow(name))
+                continue;
+
+            string purchaseRaw = GetCell(PurchaseKeys);
+            if (string.IsNullOrWhiteSpace(purchaseRaw) && !hasExplicitPurchaseCol)
+                purchaseRaw = GetCell(GenericPriceKeys);
+
+            if (string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(purchaseRaw))
+            {
+                bool isFooterRow = false;
+                for (int c = firstCol; c <= lastCol; c++)
+                {
+                    if (IsSummaryOrTotalRow(ws.Cell(r, c).GetFormattedString()))
+                    {
+                        isFooterRow = true;
+                        break;
+                    }
+                }
+                if (isFooterRow)
+                    continue;
+            }
+
+            string saleRaw = GetCell(SaleKeys);
+
             rows.Add(BuildRow(
                 r,
-                GetCell("Product Name", "Name", "Item", "Item Name", "Title", "Product"),
-                GetCell("Category", "Category Name", "Cat"),
-                GetCell("Unit", "UOM", "Measurement"),
-                GetCell("Purchase Price", "Purchase", "Cost", "Cost Price", "Buy Price", "Rate"),
-                GetCell("Sale Price (Optional)", "Sale Price", "Selling Price", "Retail Price", "MRP", "Price"),
-                GetCell("Stock", "Qty", "Quantity", "Current Stock", "Opening Stock"),
-                GetCell("Min Stock", "Minimum Stock", "Reorder Level"),
-                GetCell("Barcode / SKU", "Barcode", "SKU", "Code"),
-                GetCell("Size"),
-                GetCell("Color", "Colour"),
-                GetCell("Description", "Notes", "Remarks")
+                name,
+                GetCell(CategoryKeys),
+                GetCell(UnitKeys),
+                purchaseRaw,
+                saleRaw,
+                GetCell(StockKeys),
+                GetCell(MinStockKeys),
+                GetCell(BarcodeKeys),
+                GetCell(SizeKeys),
+                GetCell(ColorKeys),
+                GetCell(DescriptionKeys)
             ));
         }
 
         return rows;
+    }
+
+    private static bool IsSummaryOrTotalRow(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
+
+        string t = name.Trim();
+        return t.Equals("TOTAL", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("GRAND TOTAL", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("SUBTOTAL", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("TOTAL ", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<ExcelProductImportRow> ParseCsv(string filePath)
@@ -203,6 +374,8 @@ public static class ExcelProductImportService
                 headerMap[norm] = i;
         }
 
+        bool hasExplicitPurchaseCol = PurchaseKeys.Any(k => headerMap.ContainsKey(NormalizeHeader(k)));
+
         var rows = new List<ExcelProductImportRow>();
         for (int r = 1; r < lines.Length; r++)
         {
@@ -219,19 +392,27 @@ public static class ExcelProductImportService
                 return string.Empty;
             }
 
+            string name = GetCol(NameKeys);
+            if (IsSummaryOrTotalRow(name))
+                continue;
+
+            string purchaseRaw = GetCol(PurchaseKeys);
+            if (string.IsNullOrWhiteSpace(purchaseRaw) && !hasExplicitPurchaseCol)
+                purchaseRaw = GetCol(GenericPriceKeys);
+
             rows.Add(BuildRow(
                 r + 1,
-                GetCol("Product Name", "Name", "Item", "Item Name", "Title", "Product"),
-                GetCol("Category", "Category Name", "Cat"),
-                GetCol("Unit", "UOM", "Measurement"),
-                GetCol("Purchase Price", "Purchase", "Cost", "Cost Price", "Buy Price", "Rate"),
-                GetCol("Sale Price (Optional)", "Sale Price", "Selling Price", "Retail Price", "MRP", "Price"),
-                GetCol("Stock", "Qty", "Quantity", "Current Stock", "Opening Stock"),
-                GetCol("Min Stock", "Minimum Stock", "Reorder Level"),
-                GetCol("Barcode / SKU", "Barcode", "SKU", "Code"),
-                GetCol("Size"),
-                GetCol("Color", "Colour"),
-                GetCol("Description", "Notes", "Remarks")
+                name,
+                GetCol(CategoryKeys),
+                GetCol(UnitKeys),
+                purchaseRaw,
+                GetCol(SaleKeys),
+                GetCol(StockKeys),
+                GetCol(MinStockKeys),
+                GetCol(BarcodeKeys),
+                GetCol(SizeKeys),
+                GetCol(ColorKeys),
+                GetCol(DescriptionKeys)
             ));
         }
 
