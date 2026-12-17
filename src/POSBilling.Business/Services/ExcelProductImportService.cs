@@ -344,7 +344,7 @@ public static class ExcelProductImportService
             ));
         }
 
-        return rows;
+        return ConsolidateDuplicateRows(rows);
     }
 
     private static bool IsSummaryOrTotalRow(string name)
@@ -416,7 +416,47 @@ public static class ExcelProductImportService
             ));
         }
 
-        return rows;
+        return ConsolidateDuplicateRows(rows);
+    }
+
+    public static List<ExcelProductImportRow> ConsolidateDuplicateRows(List<ExcelProductImportRow> rows)
+    {
+        var consolidated = new List<ExcelProductImportRow>();
+        var indexByKey = new Dictionary<string, ExcelProductImportRow>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in rows)
+        {
+            if (!row.IsValid || string.IsNullOrWhiteSpace(row.Name))
+            {
+                consolidated.Add(row);
+                continue;
+            }
+
+            string key = string.Join("|",
+                row.Name.Trim().ToUpperInvariant(),
+                row.SheetPurchasePrice.ToString("0.####", CultureInfo.InvariantCulture),
+                (row.Barcode ?? string.Empty).Trim().ToUpperInvariant(),
+                (row.Size ?? string.Empty).Trim().ToUpperInvariant(),
+                (row.Color ?? string.Empty).Trim().ToUpperInvariant());
+
+            if (indexByKey.TryGetValue(key, out var existing))
+            {
+                existing.Stock += Math.Max(0, row.Stock);
+                existing.MergedCount += Math.Max(1, row.MergedCount);
+                existing.MinimumStock = Math.Max(existing.MinimumStock, row.MinimumStock);
+                if (string.IsNullOrWhiteSpace(existing.CategoryName) && !string.IsNullOrWhiteSpace(row.CategoryName))
+                    existing.CategoryName = row.CategoryName;
+                if (!existing.SheetSellingPrice.HasValue && row.SheetSellingPrice.HasValue)
+                    existing.SheetSellingPrice = row.SheetSellingPrice;
+            }
+            else
+            {
+                indexByKey[key] = row;
+                consolidated.Add(row);
+            }
+        }
+
+        return consolidated;
     }
 
     private static ExcelProductImportRow BuildRow(

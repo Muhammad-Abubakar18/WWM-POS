@@ -316,14 +316,19 @@ public class ProductService : IProductService
         {
             var existingProducts = (await _productRepo.GetAllIncludingInactiveAsync()).ToList();
             var byBarcode = new Dictionary<string, Product>(StringComparer.OrdinalIgnoreCase);
-            var byName = new Dictionary<string, Product>(StringComparer.OrdinalIgnoreCase);
+            var byNameAndPrice = new Dictionary<(string Name, decimal Price), Product>();
+            var batchCreatedByNameAndPrice = new Dictionary<(string Name, decimal Price), Product>();
 
             foreach (var p in existingProducts)
             {
                 if (!string.IsNullOrWhiteSpace(p.Barcode) && !byBarcode.ContainsKey(p.Barcode))
                     byBarcode[p.Barcode.Trim()] = p;
-                if (!string.IsNullOrWhiteSpace(p.Name) && !byName.ContainsKey(p.Name.Trim()))
-                    byName[p.Name.Trim()] = p;
+                if (!string.IsNullOrWhiteSpace(p.Name))
+                {
+                    var key = (p.Name.Trim().ToUpperInvariant(), p.PurchasePrice);
+                    if (!byNameAndPrice.ContainsKey(key))
+                        byNameAndPrice[key] = p;
+                }
             }
 
             var categoryByName = new Dictionary<string, Category>(StringComparer.OrdinalIgnoreCase);
@@ -421,11 +426,51 @@ public class ProductService : IProductService
                 string cleanUnit = ExcelProductImportService.NormalizeUnit(row.Unit);
                 int addedStock = Math.Max(0, row.Stock);
 
+                var namePriceKey = (cleanName.ToUpperInvariant(), finalPurchase);
+
+                // If same name & same purchase price was already created in this same batch, merge stock into it
+                if (string.IsNullOrWhiteSpace(cleanBarcode) && batchCreatedByNameAndPrice.TryGetValue(namePriceKey, out var batchMatch))
+                {
+                    if (addedStock > 0)
+                    {
+                        Product targetBatch = batchMatch;
+                        if (_context != null)
+                        {
+                            targetBatch = await _context.Products.FirstOrDefaultAsync(p => p.Id == batchMatch.Id) ?? batchMatch;
+                        }
+                        int stockBefore = targetBatch.CurrentStock;
+                        targetBatch.CurrentStock += addedStock;
+                        targetBatch.UpdatedAt = DateTime.Now;
+                        if (_context != null)
+                        {
+                            await _context.SaveChangesAsync();
+                            _context.Inventories.Add(new Inventory
+                            {
+                                ProductId = targetBatch.Id,
+                                MovementType = StockMovementType.StockIn,
+                                Quantity = addedStock,
+                                StockBefore = stockBefore,
+                                StockAfter = targetBatch.CurrentStock,
+                                Reference = "Excel Import",
+                                Notes = $"Merged duplicate row via Excel import (Stock +{addedStock})",
+                                UserId = request.UserId,
+                                CreatedAt = DateTime.Now
+                            });
+                            await _context.SaveChangesAsync();
+                        }
+                        else
+                        {
+                            await _productRepo.UpdateAsync(targetBatch);
+                        }
+                    }
+                    continue;
+                }
+
                 Product? match = null;
                 if (!string.IsNullOrWhiteSpace(cleanBarcode) && byBarcode.TryGetValue(cleanBarcode, out var byCodeMatch))
                     match = byCodeMatch;
-                else if (byName.TryGetValue(cleanName, out var byNameMatch))
-                    match = byNameMatch;
+                else if (byNameAndPrice.TryGetValue(namePriceKey, out var byNamePriceMatch))
+                    match = byNamePriceMatch;
 
                 if (match != null)
                 {
@@ -501,7 +546,8 @@ public class ProductService : IProductService
 
                 var created = await _productRepo.AddAsync(newProduct);
                 byBarcode[barcode] = created;
-                byName[cleanName] = created;
+                byNameAndPrice[namePriceKey] = created;
+                batchCreatedByNameAndPrice[namePriceKey] = created;
 
                 if (addedStock > 0 && _context != null)
                 {

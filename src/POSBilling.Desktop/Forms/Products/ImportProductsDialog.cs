@@ -505,7 +505,9 @@ public sealed class ImportProductsDialog : Form
             decimal finalPurchase = ExcelProductImportService.CalculateFinalPurchasePrice(row.SheetPurchasePrice, transport);
             decimal finalSale = ExcelProductImportService.CalculateSalePrice(finalPurchase, profit, row.SheetSellingPrice, autoCalcSale);
 
-            string status = row.IsValid ? "Ready" : row.ValidationError!;
+            string status = row.IsValid
+                ? (row.MergedCount > 1 ? $"Ready (Merged {row.MergedCount}x)" : "Ready")
+                : row.ValidationError!;
             int idx = _gridPreview.Rows.Add(
                 row.IsValid,
                 row.RowNumber,

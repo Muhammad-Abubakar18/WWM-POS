@@ -263,4 +263,66 @@ public class ExcelProductImportTests
         Assert.All(rows, r => Assert.True(r.IsValid, $"Row {r.RowNumber} invalid: {r.ValidationError}"));
         Assert.Contains(rows, r => r.Name == "K88" && r.SheetPurchasePrice == 4700m && r.Stock == 12);
     }
+
+    [Fact]
+    public async Task DuplicateRowsInSheet_SamePriceMergesStock_DifferentPriceCreatesSeparateProducts()
+    {
+        string tempCsv = Path.Combine(Path.GetTempPath(), $"wwm_dup_price_{Guid.NewGuid():N}.csv");
+        var (context, connection) = CreateInMemoryDbContext();
+        using (connection)
+        using (context)
+        {
+            try
+            {
+                File.WriteAllText(tempCsv,
+                    "Product Name,Category,Unit,Purchase Price,Stock\n" +
+                    "k1,Jackets,Pcs,200,3\n" +
+                    "k1,Jackets,Pcs,200,4\n" +
+                    "k1,Jackets,Pcs,250,5\n");
+
+                var parsed = ExcelProductImportService.ParseFile(tempCsv);
+                Assert.Equal(2, parsed.Count);
+
+                var mergedSamePrice = parsed.First(r => r.SheetPurchasePrice == 200m);
+                Assert.Equal("k1", mergedSamePrice.Name);
+                Assert.Equal(7, mergedSamePrice.Stock);
+                Assert.Equal(2, mergedSamePrice.MergedCount);
+
+                var diffPrice = parsed.First(r => r.SheetPurchasePrice == 250m);
+                Assert.Equal("k1", diffPrice.Name);
+                Assert.Equal(5, diffPrice.Stock);
+                Assert.Equal(1, diffPrice.MergedCount);
+
+                var category = new Category { Name = "Jackets", IsActive = true };
+                context.Categories.Add(category);
+                await context.SaveChangesAsync();
+
+                var productRepo = new ProductRepository(context);
+                var productService = new ProductService(productRepo, new CategoryRepository(context), null, context);
+
+                var result = await productService.BulkImportProductsAsync(new BulkImportProductRequest(
+                    Rows: parsed,
+                    TransportChargesPerUnit: 0m,
+                    ProfitPerUnit: 100m,
+                    UseCalculatedSalePrice: true,
+                    DuplicateMode: BulkImportDuplicateMode.SkipDuplicates,
+                    CreateMissingCategories: false,
+                    FallbackCategoryId: category.Id,
+                    UserId: null));
+
+                Assert.Equal(2, result.InsertedCount);
+
+                var allK1 = (await productRepo.SearchAsync("k1")).OrderBy(p => p.PurchasePrice).ToList();
+                Assert.Equal(2, allK1.Count);
+                Assert.Equal(200m, allK1[0].PurchasePrice);
+                Assert.Equal(7, allK1[0].CurrentStock);
+                Assert.Equal(250m, allK1[1].PurchasePrice);
+                Assert.Equal(5, allK1[1].CurrentStock);
+            }
+            finally
+            {
+                if (File.Exists(tempCsv)) File.Delete(tempCsv);
+            }
+        }
+    }
 }

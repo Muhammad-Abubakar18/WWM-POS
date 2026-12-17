@@ -21,6 +21,7 @@ public class ExcelProductImportRow
     public string? Color { get; set; }
     public string? Description { get; set; }
     public string? ValidationError { get; set; }
+    public int MergedCount { get; set; } = 1;
 
     public bool IsValid => string.IsNullOrWhiteSpace(ValidationError);
 }
