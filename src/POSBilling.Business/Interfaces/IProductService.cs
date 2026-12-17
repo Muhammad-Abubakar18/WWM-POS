@@ -15,4 +15,5 @@ public interface IProductService
     Task HardDeleteAsync(int id);
     Task RestoreAsync(int id);
     Task<IEnumerable<ProductDto>> GetAllIncludingInactiveAsync();
+    Task<BulkImportProductResult> BulkImportProductsAsync(BulkImportProductRequest request);
 }

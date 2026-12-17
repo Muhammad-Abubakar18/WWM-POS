@@ -278,6 +278,10 @@ public sealed class ProductListForm : Form
         AppTheme.StylePrimaryButton(btnAdd);
         btnAdd.Click += async (s, e) => await OpenEditorAsync();
 
+        var btnImportExcel = new Button { Text = "📥 Import Excel", Width = 145, Height = 38 };
+        AppTheme.StyleSecondaryButton(btnImportExcel);
+        btnImportExcel.Click += async (s, e) => await OpenImportDialogAsync();
+
         var btnEdit = new Button { Text = "✏ Edit Product", Width = 130, Height = 38 };
         AppTheme.StyleSecondaryButton(btnEdit);
         btnEdit.Click += async (s, e) => await EditSelectedAsync();
@@ -296,6 +300,7 @@ public sealed class ProductListForm : Form
         _btnHardDelete.Click += async (s, e) => await HardDeleteSelectedAsync();
 
         actionPanel.Controls.Add(btnAdd);
+        actionPanel.Controls.Add(btnImportExcel);
         actionPanel.Controls.Add(btnEdit);
         actionPanel.Controls.Add(_btnDelete);
         actionPanel.Controls.Add(_btnRestore);
@@ -605,6 +610,21 @@ public sealed class ProductListForm : Form
         using var editor = new ProductEditForm(_serviceProvider, productId);
         if (editor.ShowDialog(this) == DialogResult.OK)
         {
+            await LoadProductsAsync();
+        }
+    }
+
+    private async Task OpenImportDialogAsync()
+    {
+        if (_categories.Count == 0)
+        {
+            _categories = (await _categoryService.GetAllAsync()).ToList();
+        }
+
+        using var dlg = new ImportProductsDialog(_productService, _categories);
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            _categories = (await _categoryService.GetAllAsync()).ToList();
             await LoadProductsAsync();
         }
     }
