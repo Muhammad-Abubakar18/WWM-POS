@@ -1,3 +1,5 @@
+using POSBilling.Business.DTOs;
+using POSBilling.Business.Interfaces;
 using POSBilling.Business.Services;
 using SkiaSharp;
 using Xunit;
@@ -172,5 +174,63 @@ public class BillImageImportTests
         Assert.Equal(30, p2602.Stock);
         Assert.Equal(5500m, p2602.SheetPurchasePrice);
         Assert.Contains("Original Urdu: 2602 لیدر", p2602.Description);
+    }
+
+    private sealed class InMemorySettingService : ISettingService
+    {
+        private readonly Dictionary<string, string> _store = new(StringComparer.OrdinalIgnoreCase);
+        public Task<string?> GetValueAsync(string key) => Task.FromResult(_store.TryGetValue(key, out var v) ? v : null);
+        public Task SetValueAsync(string key, string value) { _store[key] = value; return Task.CompletedTask; }
+        public Task<IEnumerable<SettingDto>> GetAllAsync() =>
+            Task.FromResult<IEnumerable<SettingDto>>(_store.Select(kv => new SettingDto(kv.Key, kv.Value, null)).ToList());
+    }
+
+    [Fact]
+    public async Task AiBillScanner_QuotaAndCooldown_TracksDailyRemainingAndResetsOnNewDay()
+    {
+        AiBillScannerService.ResetCooldownForTests();
+        var settings = new InMemorySettingService();
+        await AiBillScannerService.SaveSettingsAsync(settings, new AiBillScannerSettingsDto
+        {
+            Provider = "Gemini",
+            ApiKey = "test-key",
+            Model = "auto",
+            DailyScanLimit = 2,
+            CooldownSeconds = 10
+        });
+
+        var day1 = new DateTime(2026, 12, 17);
+        var t0 = new DateTime(2026, 12, 17, 10, 0, 0, DateTimeKind.Utc);
+
+        var s0 = await AiBillScannerService.GetQuotaStatusAsync(settings, day1, t0);
+        Assert.Equal(2, s0.DailyLimit);
+        Assert.Equal(0, s0.UsedToday);
+        Assert.Equal(2, s0.RemainingToday);
+
+        await AiBillScannerService.EnsureCanScanAsync(settings, day1, t0);
+        await AiBillScannerService.RecordSuccessfulScanAsync(settings, day1, t0);
+
+        // Within 10s cooldown -> throws
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            AiBillScannerService.EnsureCanScanAsync(settings, day1, t0.AddSeconds(3)));
+
+        // After cooldown -> allowed for 2nd scan
+        await AiBillScannerService.EnsureCanScanAsync(settings, day1, t0.AddSeconds(12));
+        await AiBillScannerService.RecordSuccessfulScanAsync(settings, day1, t0.AddSeconds(12));
+
+        var s2 = await AiBillScannerService.GetQuotaStatusAsync(settings, day1, t0.AddSeconds(30));
+        Assert.Equal(2, s2.UsedToday);
+        Assert.Equal(0, s2.RemainingToday);
+
+        // Daily limit exhausted -> throws
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            AiBillScannerService.EnsureCanScanAsync(settings, day1, t0.AddSeconds(30)));
+
+        // Next day -> resets automatically to 2 remaining
+        var day2 = day1.AddDays(1);
+        var sNext = await AiBillScannerService.GetQuotaStatusAsync(settings, day2, t0.AddDays(1));
+        Assert.Equal(0, sNext.UsedToday);
+        Assert.Equal(2, sNext.RemainingToday);
+        await AiBillScannerService.EnsureCanScanAsync(settings, day2, t0.AddDays(1));
     }
 }

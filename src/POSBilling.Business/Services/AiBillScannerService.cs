@@ -12,13 +12,28 @@ public sealed class AiBillScannerSettingsDto
     public string Provider { get; set; } = "OpenRouter"; // "OpenRouter", "Gemini", "Offline"
     public string ApiKey { get; set; } = string.Empty;
     public string Model { get; set; } = "auto";
+    public int DailyScanLimit { get; set; } = 50; // 0 = Unlimited
+    public int CooldownSeconds { get; set; } = 5;
 }
+
+public record AiBillQuotaStatus(
+    int UsedToday,
+    int DailyLimit,
+    int RemainingToday,
+    int CooldownRemainingSeconds
+);
 
 public static class AiBillScannerService
 {
     public const string KeyProvider = "AiBillProvider";
     public const string KeyApiKey = "AiBillApiKey";
     public const string KeyModel = "AiBillModel";
+    public const string KeyDailyLimit = "AiBillDailyLimit";
+    public const string KeyCooldownSeconds = "AiBillCooldownSeconds";
+    public const string KeyScanDate = "AiBillScanDate";
+    public const string KeyScanCountToday = "AiBillScanCountToday";
+
+    private static DateTime _lastAiScanUtc = DateTime.MinValue;
 
     private static readonly HttpClient Http = new()
     {
@@ -74,11 +89,21 @@ public static class AiBillScannerService
         var all = (await settingService.GetAllAsync())
             .ToDictionary(s => s.Key, s => s.Value, StringComparer.OrdinalIgnoreCase);
 
+        int dailyLimit = 50;
+        if (all.TryGetValue(KeyDailyLimit, out var dlStr) && int.TryParse(dlStr, out var parsedDl))
+            dailyLimit = Math.Clamp(parsedDl, 0, 10000);
+
+        int cooldown = 5;
+        if (all.TryGetValue(KeyCooldownSeconds, out var cdStr) && int.TryParse(cdStr, out var parsedCd))
+            cooldown = Math.Clamp(parsedCd, 0, 120);
+
         return new AiBillScannerSettingsDto
         {
             Provider = all.TryGetValue(KeyProvider, out var p) && !string.IsNullOrWhiteSpace(p) ? p.Trim() : "OpenRouter",
             ApiKey = all.TryGetValue(KeyApiKey, out var k) && k != null ? k.Trim() : string.Empty,
-            Model = all.TryGetValue(KeyModel, out var m) && !string.IsNullOrWhiteSpace(m) ? m.Trim() : "auto"
+            Model = all.TryGetValue(KeyModel, out var m) && !string.IsNullOrWhiteSpace(m) ? m.Trim() : "auto",
+            DailyScanLimit = dailyLimit,
+            CooldownSeconds = cooldown
         };
     }
 
@@ -87,7 +112,95 @@ public static class AiBillScannerService
         await settingService.SetValueAsync(KeyProvider, string.IsNullOrWhiteSpace(settings.Provider) ? "OpenRouter" : settings.Provider.Trim());
         await settingService.SetValueAsync(KeyApiKey, settings.ApiKey?.Trim() ?? string.Empty);
         await settingService.SetValueAsync(KeyModel, string.IsNullOrWhiteSpace(settings.Model) ? "auto" : settings.Model.Trim());
+        await settingService.SetValueAsync(KeyDailyLimit, Math.Clamp(settings.DailyScanLimit, 0, 10000).ToString());
+        await settingService.SetValueAsync(KeyCooldownSeconds, Math.Clamp(settings.CooldownSeconds, 0, 120).ToString());
     }
+
+    public static async Task<AiBillQuotaStatus> GetQuotaStatusAsync(
+        ISettingService settingService,
+        DateTime? todayOverride = null,
+        DateTime? utcNowOverride = null)
+    {
+        var all = (await settingService.GetAllAsync())
+            .ToDictionary(s => s.Key, s => s.Value, StringComparer.OrdinalIgnoreCase);
+
+        int dailyLimit = 50;
+        if (all.TryGetValue(KeyDailyLimit, out var dlStr) && int.TryParse(dlStr, out var parsedDl))
+            dailyLimit = Math.Clamp(parsedDl, 0, 10000);
+
+        int cooldownSec = 5;
+        if (all.TryGetValue(KeyCooldownSeconds, out var cdStr) && int.TryParse(cdStr, out var parsedCd))
+            cooldownSec = Math.Clamp(parsedCd, 0, 120);
+
+        string todayStr = (todayOverride ?? DateTime.Today).ToString("yyyy-MM-dd");
+        int usedToday = 0;
+        if (all.TryGetValue(KeyScanDate, out var savedDate) &&
+            string.Equals(savedDate?.Trim(), todayStr, StringComparison.Ordinal) &&
+            all.TryGetValue(KeyScanCountToday, out var cntStr) &&
+            int.TryParse(cntStr, out var parsedCnt) &&
+            parsedCnt > 0)
+        {
+            usedToday = parsedCnt;
+        }
+
+        int remaining = dailyLimit <= 0 ? int.MaxValue : Math.Max(0, dailyLimit - usedToday);
+
+        int cooldownLeft = 0;
+        if (cooldownSec > 0 && _lastAiScanUtc != DateTime.MinValue)
+        {
+            double elapsed = ((utcNowOverride ?? DateTime.UtcNow) - _lastAiScanUtc).TotalSeconds;
+            if (elapsed >= 0 && elapsed < cooldownSec)
+                cooldownLeft = (int)Math.Ceiling(cooldownSec - elapsed);
+        }
+
+        return new AiBillQuotaStatus(usedToday, dailyLimit, remaining, cooldownLeft);
+    }
+
+    public static async Task EnsureCanScanAsync(
+        ISettingService settingService,
+        DateTime? todayOverride = null,
+        DateTime? utcNowOverride = null)
+    {
+        var status = await GetQuotaStatusAsync(settingService, todayOverride, utcNowOverride);
+        if (status.DailyLimit > 0 && status.RemainingToday <= 0)
+        {
+            throw new InvalidOperationException(
+                $"Daily AI bill scan limit reached ({status.UsedToday} / {status.DailyLimit}).\n" +
+                "You can try again tomorrow or increase the Daily Scan Limit in Settings → General Info.");
+        }
+
+        if (status.CooldownRemainingSeconds > 0)
+        {
+            throw new InvalidOperationException(
+                $"Please wait {status.CooldownRemainingSeconds} second(s) before scanning another bill (rate-limit protection).");
+        }
+    }
+
+    public static async Task RecordSuccessfulScanAsync(
+        ISettingService settingService,
+        DateTime? todayOverride = null,
+        DateTime? utcNowOverride = null)
+    {
+        var all = (await settingService.GetAllAsync())
+            .ToDictionary(s => s.Key, s => s.Value, StringComparer.OrdinalIgnoreCase);
+
+        string todayStr = (todayOverride ?? DateTime.Today).ToString("yyyy-MM-dd");
+        int usedToday = 0;
+        if (all.TryGetValue(KeyScanDate, out var savedDate) &&
+            string.Equals(savedDate?.Trim(), todayStr, StringComparison.Ordinal) &&
+            all.TryGetValue(KeyScanCountToday, out var cntStr) &&
+            int.TryParse(cntStr, out var parsedCnt) &&
+            parsedCnt > 0)
+        {
+            usedToday = parsedCnt;
+        }
+
+        await settingService.SetValueAsync(KeyScanDate, todayStr);
+        await settingService.SetValueAsync(KeyScanCountToday, (usedToday + 1).ToString());
+        _lastAiScanUtc = utcNowOverride ?? DateTime.UtcNow;
+    }
+
+    public static void ResetCooldownForTests() => _lastAiScanUtc = DateTime.MinValue;
 
     public static async Task<(bool Success, string Message)> TestConnectionAsync(AiBillScannerSettingsDto settings, CancellationToken ct = default)
     {

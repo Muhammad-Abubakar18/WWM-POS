@@ -30,6 +30,7 @@ public sealed class ImportProductsDialog : Form
     private CheckBox _chkCreateCategories = null!;
     private ComboBox _cmbFallbackCategory = null!;
     private Label _lblFormulaBanner = null!;
+    private Label _lblQuotaBadge = null!;
     private Label _lblSummary = null!;
     private DataGridView _gridPreview = null!;
     private Button _btnImport = null!;
@@ -62,6 +63,7 @@ public sealed class ImportProductsDialog : Form
 
         InitializeComponent();
         UpdateFormulaBanner();
+        Load += async (_, __) => await RefreshQuotaBadgeAsync();
     }
 
     protected override void Dispose(bool disposing)
@@ -105,10 +107,12 @@ public sealed class ImportProductsDialog : Form
         var pnlHeader = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 1,
+            ColumnCount = 2,
             RowCount = 2,
             Margin = new Padding(0, 0, 0, 4)
         };
+        pnlHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pnlHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260F));
         pnlHeader.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
         pnlHeader.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
 
@@ -120,6 +124,17 @@ public sealed class ImportProductsDialog : Form
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft
         };
+        _lblQuotaBadge = new Label
+        {
+            Text = "📊 Bills Left Today: —",
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            ForeColor = AppTheme.NavyPrimary,
+            BackColor = Color.FromArgb(240, 253, 244),
+            BorderStyle = BorderStyle.FixedSingle,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(8, 2, 0, 2)
+        };
         var lblSub = new Label
         {
             Text = "Upload an Excel/CSV sheet or scan a printed/handwritten English & Urdu bill photo, review/edit any row, apply Transport & Profit, and import.",
@@ -129,6 +144,8 @@ public sealed class ImportProductsDialog : Form
             TextAlign = ContentAlignment.MiddleLeft
         };
         pnlHeader.Controls.Add(lblTitle, 0, 0);
+        pnlHeader.Controls.Add(_lblQuotaBadge, 1, 0);
+        pnlHeader.SetRowSpan(_lblQuotaBadge, 2);
         pnlHeader.Controls.Add(lblSub, 0, 1);
 
         // 1. File, Bill Image & Sheet Picker Bar
@@ -680,8 +697,11 @@ public sealed class ImportProductsDialog : Form
 
             if (useAiApi)
             {
+                await AiBillScannerService.EnsureCanScanAsync(_settingService!);
                 _lblSummary.Text = $"Scanning handwritten bill with {aiSettings!.Provider} ({aiSettings.Model})...";
                 extraction = await AiBillScannerService.ExtractFromImageAsync(imagePath, aiSettings);
+                await AiBillScannerService.RecordSuccessfulScanAsync(_settingService!);
+                await RefreshQuotaBadgeAsync();
             }
             else
             {
@@ -713,6 +733,54 @@ public sealed class ImportProductsDialog : Form
             Cursor = Cursors.Default;
             _btnScanImage.Enabled = true;
             _btnScanImage.Text = "📷 Scan Bill Image";
+        }
+    }
+
+    private async Task RefreshQuotaBadgeAsync()
+    {
+        if (_settingService == null || _lblQuotaBadge == null) return;
+        try
+        {
+            var aiSettings = await AiBillScannerService.GetSettingsAsync(_settingService);
+            bool useAi = !string.Equals(aiSettings.Provider, "Offline", StringComparison.OrdinalIgnoreCase) &&
+                         !string.IsNullOrWhiteSpace(aiSettings.ApiKey);
+            if (!useAi)
+            {
+                _lblQuotaBadge.Text = "📷 Mode: Offline OCR (No API)";
+                _lblQuotaBadge.BackColor = AppTheme.BackgroundCard;
+                _lblQuotaBadge.ForeColor = AppTheme.TextSecondary;
+                return;
+            }
+
+            var status = await AiBillScannerService.GetQuotaStatusAsync(_settingService);
+            if (status.DailyLimit <= 0)
+            {
+                _lblQuotaBadge.Text = $"📊 Bills Scanned Today: {status.UsedToday} (Unlimited)";
+                _lblQuotaBadge.BackColor = Color.FromArgb(240, 253, 244);
+                _lblQuotaBadge.ForeColor = Color.FromArgb(22, 101, 52);
+            }
+            else if (status.RemainingToday <= 0)
+            {
+                _lblQuotaBadge.Text = $"📊 Bills Left Today: 0 / {status.DailyLimit} (Limit Reached)";
+                _lblQuotaBadge.BackColor = Color.FromArgb(254, 226, 226);
+                _lblQuotaBadge.ForeColor = Color.FromArgb(153, 27, 27);
+            }
+            else if (status.RemainingToday <= 5)
+            {
+                _lblQuotaBadge.Text = $"📊 Bills Left Today: {status.RemainingToday} / {status.DailyLimit}";
+                _lblQuotaBadge.BackColor = Color.FromArgb(254, 249, 195);
+                _lblQuotaBadge.ForeColor = Color.FromArgb(133, 77, 14);
+            }
+            else
+            {
+                _lblQuotaBadge.Text = $"📊 Bills Left Today: {status.RemainingToday} / {status.DailyLimit}";
+                _lblQuotaBadge.BackColor = Color.FromArgb(240, 253, 244);
+                _lblQuotaBadge.ForeColor = Color.FromArgb(22, 101, 52);
+            }
+        }
+        catch
+        {
+            // Ignore non-critical badge refresh errors
         }
     }
 

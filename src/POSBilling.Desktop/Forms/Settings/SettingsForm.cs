@@ -30,6 +30,8 @@ public partial class SettingsForm : Form
     private ComboBox _cmbAiBillProvider = null!;
     private TextBox _txtAiBillApiKey = null!;
     private TextBox _txtAiBillModel = null!;
+    private NumericUpDown _numAiBillDailyLimit = null!;
+    private NumericUpDown _numAiBillCooldown = null!;
 
     // Receipt Customization Controls
     private RadioButton _rbPaper58 = null!;
@@ -275,12 +277,39 @@ public partial class SettingsForm : Form
             PlaceholderText = "auto (automatically rotates free vision models)"
         };
 
+        var pnlAiLimitsRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0)
+        };
+        _numAiBillDailyLimit = new NumericUpDown
+        {
+            Width = 90,
+            Minimum = 0,
+            Maximum = 10000,
+            Value = 50,
+            Font = new Font("Segoe UI", 10.5f)
+        };
+        _numAiBillCooldown = new NumericUpDown
+        {
+            Width = 75,
+            Minimum = 0,
+            Maximum = 120,
+            Value = 5,
+            Font = new Font("Segoe UI", 10.5f)
+        };
+        pnlAiLimitsRow.Controls.Add(_numAiBillDailyLimit);
+        pnlAiLimitsRow.Controls.Add(new Label { Text = "scans/day (0 = Unlimited)   Cooldown (sec):", ForeColor = AppTheme.TextSecondary, AutoSize = true, Margin = new Padding(8, 6, 8, 0) });
+        pnlAiLimitsRow.Controls.Add(_numAiBillCooldown);
+
         _txtBusinessName.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtBusinessPhone.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtBusinessAddress.TextChanged += (s, e) => UpdateLiveReceiptPreview();
         _txtCurrency.TextChanged += (s, e) => UpdateLiveReceiptPreview();
 
-        var layoutGeneral = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(25), ColumnCount = 2, RowCount = 10, AutoSize = true };
+        var layoutGeneral = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(25), ColumnCount = 2, RowCount = 11, AutoSize = true };
         layoutGeneral.Controls.Add(new Label { Text = "Business Name", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 0);
         layoutGeneral.Controls.Add(_txtBusinessName, 1, 0);
         layoutGeneral.Controls.Add(new Label { Text = "Phone / WhatsApp", ForeColor = AppTheme.TextPrimary, AutoSize = true }, 0, 1);
@@ -311,6 +340,8 @@ public partial class SettingsForm : Form
         layoutGeneral.Controls.Add(pnlAiKeyRow, 1, 8);
         layoutGeneral.Controls.Add(new Label { Text = "Vision Model", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 9);
         layoutGeneral.Controls.Add(_txtAiBillModel, 1, 9);
+        layoutGeneral.Controls.Add(new Label { Text = "Daily Scan Limit", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 10);
+        layoutGeneral.Controls.Add(pnlAiLimitsRow, 1, 10);
 
         tabGeneral.Controls.Add(layoutGeneral);
         tabs.TabPages.Add(tabGeneral);
@@ -1894,6 +1925,10 @@ public partial class SettingsForm : Form
                     : (aiProvider.Equals("Offline", StringComparison.OrdinalIgnoreCase) ? 2 : 0);
                 _txtAiBillApiKey.Text = settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyApiKey, "");
                 _txtAiBillModel.Text = settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyModel, "auto");
+                if (int.TryParse(settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyDailyLimit, "50"), out int aiLim))
+                    _numAiBillDailyLimit.Value = Math.Clamp(aiLim, 0, 10000);
+                if (int.TryParse(settings.GetValueOrDefault(POSBilling.Business.Services.AiBillScannerService.KeyCooldownSeconds, "5"), out int aiCd))
+                    _numAiBillCooldown.Value = Math.Clamp(aiCd, 0, 120);
                 _txtAutoBackupDir.Text = settings.GetValueOrDefault("AutoBackupDirectory", "");
                 _chkAutoBackupScheduled.Checked = settings.GetValueOrDefault("AutoBackupScheduled", "true") != "false";
                 var timeStr = settings.GetValueOrDefault("AutoBackupTime", "17:00");
@@ -2423,7 +2458,9 @@ public partial class SettingsForm : Form
         {
             Provider = provider,
             ApiKey = _txtAiBillApiKey.Text.Trim(),
-            Model = string.IsNullOrWhiteSpace(_txtAiBillModel.Text) ? "auto" : _txtAiBillModel.Text.Trim()
+            Model = string.IsNullOrWhiteSpace(_txtAiBillModel.Text) ? "auto" : _txtAiBillModel.Text.Trim(),
+            DailyScanLimit = (int)_numAiBillDailyLimit.Value,
+            CooldownSeconds = (int)_numAiBillCooldown.Value
         };
     }
 }
