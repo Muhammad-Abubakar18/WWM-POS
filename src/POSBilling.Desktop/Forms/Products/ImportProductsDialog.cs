@@ -574,7 +574,7 @@ public sealed class ImportProductsDialog : Form
         };
         pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
-        pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230F));
+        pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 270F));
 
         _lblSummary = new Label
         {
@@ -596,7 +596,7 @@ public sealed class ImportProductsDialog : Form
             Margin = new Padding(0, 2, 0, 2),
             Enabled = false
         };
-        AppTheme.StylePrimaryButton(_btnImport);
+        StyleImportButton(false);
         _btnImport.Click += async (s, e) => await ExecuteImportAsync();
 
         pnlFooter.Controls.Add(_lblSummary, 0, 0);
@@ -1124,7 +1124,26 @@ public sealed class ImportProductsDialog : Form
             : (showing == total
                 ? $"Loaded Rows: {total}   |   Selected for Import: {selected}   |   Errors: {errors}"
                 : $"Showing: {showing} of {total}   |   Selected for Import: {selected}   |   Errors: {errors}");
-        _btnImport.Enabled = selected > 0;
+        bool canImport = selected > 0;
+        _btnImport.Enabled = canImport;
+        StyleImportButton(canImport);
+    }
+
+    private void StyleImportButton(bool enabled)
+    {
+        if (enabled)
+        {
+            AppTheme.StylePrimaryButton(_btnImport);
+        }
+        else
+        {
+            _btnImport.FlatStyle = FlatStyle.Flat;
+            _btnImport.FlatAppearance.BorderSize = 1;
+            _btnImport.FlatAppearance.BorderColor = AppTheme.BorderDefault;
+            _btnImport.BackColor = Color.FromArgb(203, 213, 225);
+            _btnImport.ForeColor = Color.FromArgb(71, 85, 105);
+            _btnImport.Font = AppTheme.FontBodyBold;
+        }
     }
 
     private async Task ExecuteImportAsync()
