@@ -428,6 +428,8 @@ public sealed class BarcodePrintDialog : Form
         _btnApplyBulkPrices = MakeToolbarButton("Apply to Selected", false);
         _btnApplyBulkPrices.Margin = new Padding(0);
         _btnApplyBulkPrices.Click += (_, __) => ApplyBulkPricesToSelected();
+        _txtBulkPrice.TextChanged += (_, __) => OnBulkPriceTextChanged();
+        _txtBulkDiscPrice.TextChanged += (_, __) => OnBulkPriceTextChanged();
         _txtBulkPrice.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyBulkPricesToSelected(); e.SuppressKeyPress = true; } };
         _txtBulkDiscPrice.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyBulkPricesToSelected(); e.SuppressKeyPress = true; } };
         row5Flow.Controls.Add(_btnApplyBulkPrices);
@@ -684,6 +686,66 @@ public sealed class BarcodePrintDialog : Form
         {
             _isUpdatingCells = false;
         }
+
+        if (enableDiscount && (!string.IsNullOrWhiteSpace(_txtBulkPrice?.Text) || !string.IsNullOrWhiteSpace(_txtBulkDiscPrice?.Text)))
+        {
+            OnBulkPriceTextChanged();
+        }
+    }
+
+    private void OnBulkPriceTextChanged()
+    {
+        if (_isUpdatingCells || _gridItems == null) return;
+
+        bool isBulkPriceEmpty = string.IsNullOrWhiteSpace(_txtBulkPrice.Text);
+        decimal bulkPrice = 0m;
+        bool hasValidBulkPrice = !isBulkPriceEmpty && decimal.TryParse(_txtBulkPrice.Text.Trim(), out bulkPrice) && bulkPrice >= 0;
+
+        bool isBulkDiscEmpty = string.IsNullOrWhiteSpace(_txtBulkDiscPrice.Text);
+        decimal bulkDisc = 0m;
+        bool hasValidBulkDisc = !isBulkDiscEmpty && decimal.TryParse(_txtBulkDiscPrice.Text.Trim(), out bulkDisc) && bulkDisc > 0;
+
+        _isUpdatingCells = true;
+        try
+        {
+            foreach (DataGridViewRow row in _gridItems.Rows)
+            {
+                if (row.Tag is not LabelPrintItemDto item || !item.IsSelected) continue;
+                decimal origSale = _originalSellingPrices.TryGetValue(item, out var orig) ? orig : item.SellingPrice;
+
+                if (hasValidBulkPrice)
+                {
+                    item.SellingPrice = bulkPrice;
+                }
+                else if (isBulkPriceEmpty)
+                {
+                    item.SellingPrice = _chkDiscountedPrice.Checked ? (origSale * 2m) : origSale;
+                }
+
+                if (_chkDiscountedPrice.Checked)
+                {
+                    if (hasValidBulkDisc && bulkDisc < item.SellingPrice)
+                    {
+                        item.DiscountedPrice = bulkDisc;
+                    }
+                    else if (isBulkDiscEmpty)
+                    {
+                        item.DiscountedPrice = origSale;
+                    }
+                }
+
+                row.Cells["ColPrice"].Value = item.SellingPrice.ToString("0.##");
+                row.Cells["ColDiscPrice"].Value = item.DiscountedPrice.HasValue
+                    ? item.DiscountedPrice.Value.ToString("0.##")
+                    : "";
+            }
+        }
+        finally
+        {
+            _isUpdatingCells = false;
+        }
+
+        RefreshPreview();
     }
 
     private void OnGridCellChanged(int rowIndex)
