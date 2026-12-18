@@ -890,9 +890,9 @@ public partial class SettingsForm : Form
         });
         _cmbPrintMode.SelectedIndexChanged += (s, e) =>
         {
-            bool showPrinters = _cmbPrintMode.SelectedIndex == 0 || _cmbPrintMode.SelectedIndex == 1;
-            _cmbCashierPrinter.Enabled = showPrinters;
-            _cmbKitchenPrinter.Enabled = showPrinters;
+            // Label Printer & Receipt Printer remain enabled in all modes; Secondary Printer only for Mode 1
+            _cmbCashierPrinter.Enabled = true;
+            _cmbKitchenPrinter.Enabled = _cmbPrintMode.SelectedIndex == 0;
         };
 
         _cmbCashierPrinter = new ComboBox { Width = 400, Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList };
@@ -919,18 +919,16 @@ public partial class SettingsForm : Form
         });
         _cmbReceiptCopies.SelectedIndex = 0;
 
-        layoutPrinter.Controls.Add(new Label { Text = "Print Mode", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
-        layoutPrinter.Controls.Add(_cmbPrintMode, 1, 0);
-        layoutPrinter.Controls.Add(new Label { Text = "Primary Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 1);
+        layoutPrinter.Controls.Add(new Label { Text = "Label Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
+        layoutPrinter.Controls.Add(_cmbLabelPrinter, 1, 0);
+        layoutPrinter.Controls.Add(new Label { Text = "Receipt Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 1);
         layoutPrinter.Controls.Add(_cmbCashierPrinter, 1, 1);
-        layoutPrinter.Controls.Add(new Label { Text = "Secondary Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
-        layoutPrinter.Controls.Add(_cmbKitchenPrinter, 1, 2);
-        layoutPrinter.Controls.Add(new Label { Text = "Receipt Copies", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 3);
-        layoutPrinter.Controls.Add(_cmbReceiptCopies, 1, 3);
-
-        // Label / Barcode Printer Controls
-        layoutPrinter.Controls.Add(new Label { Text = "Barcode / Label Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 4);
-        layoutPrinter.Controls.Add(_cmbLabelPrinter, 1, 4);
+        layoutPrinter.Controls.Add(new Label { Text = "Print Mode", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
+        layoutPrinter.Controls.Add(_cmbPrintMode, 1, 2);
+        layoutPrinter.Controls.Add(new Label { Text = "Secondary Printer", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 3);
+        layoutPrinter.Controls.Add(_cmbKitchenPrinter, 1, 3);
+        layoutPrinter.Controls.Add(new Label { Text = "Receipt Copies", ForeColor = AppTheme.TextPrimary, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 4);
+        layoutPrinter.Controls.Add(_cmbReceiptCopies, 1, 4);
 
         var pnlLabelDim = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 4, 0, 4) };
         _numLabelWidthMm = new NumericUpDown { Width = 75, Minimum = 20, Maximum = 150, Value = 50, Font = new Font("Segoe UI", 10.5f) };

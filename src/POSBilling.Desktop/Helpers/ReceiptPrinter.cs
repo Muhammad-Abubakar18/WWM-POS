@@ -60,7 +60,20 @@ public class ReceiptPrinter
         }
         
         int paperWidth = _config.PaperSize == "58mm" ? 225 : 320;
-        pd.DefaultPageSettings.PaperSize = new PaperSize("Custom", paperWidth, 1400); 
+        float startY = Math.Max(4, _config.SectionSpacing);
+        float printWidth = _config.PrintableWidth > 0 ? _config.PrintableWidth : (_config.PaperSize == "58mm" ? 185f : 270f);
+        float leftX = Math.Max(0, _config.LeftMargin);
+
+        // Measure exact receipt height so long receipts never clip and bottom feed clears the tear bar
+        int dynamicHeight = 1400;
+        using (var measureBmp = new Bitmap(1, 1))
+        using (var measureG = Graphics.FromImage(measureBmp))
+        {
+            float measuredEndY = DrawReceipt(measureG, leftX, startY, printWidth, measureOnly: true);
+            dynamicHeight = Math.Max(300, (int)Math.Ceiling(measuredEndY + 65f));
+        }
+
+        pd.DefaultPageSettings.PaperSize = new PaperSize("Custom", paperWidth, dynamicHeight);
         pd.DefaultPageSettings.Margins = new Margins(4, 4, 10, 10);
         
         pd.PrintPage += Pd_PrintPage;
@@ -136,7 +149,13 @@ public class ReceiptPrinter
             printWidth = Math.Max(120, e.PageBounds.Width - x - 4);
         }
 
-        DrawReceipt(g, x, Math.Max(4, _config.SectionSpacing), printWidth);
+        float endY = DrawReceipt(g, x, Math.Max(4, _config.SectionSpacing), printWidth);
+
+        // Force Windows thermal drivers (XP-80C / POS-80) to advance paper past the tear bar
+        using (var feedBrush = new SolidBrush(Color.FromArgb(254, 254, 254)))
+        {
+            g.FillRectangle(feedBrush, x, endY + 55f, 2f, 2f);
+        }
         e.HasMorePages = false;
     }
 

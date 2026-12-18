@@ -835,17 +835,17 @@ public sealed class SalesHistoryForm : Form
                     else // Single Printer (Show Preview)
                     {
                         printer.IsKitchenReceipt = false;
-                        printer.Print(preview: true, printerName: null);
+                        printer.Print(preview: true, printerName: cashierPrinter);
 
                         if (copies >= 2)
                         {
                             printer.IsKitchenReceipt = true;
-                            printer.Print(preview: true, printerName: null);
+                            printer.Print(preview: true, printerName: cashierPrinter);
                         }
                         if (copies >= 3)
                         {
                             printer.IsKitchenReceipt = false;
-                            printer.Print(preview: true, printerName: null);
+                            printer.Print(preview: true, printerName: cashierPrinter);
                         }
                     }
                 }
