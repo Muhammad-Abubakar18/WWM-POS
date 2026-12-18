@@ -391,6 +391,20 @@ public class SaleService : ISaleService
             await transaction.CommitAsync();
         }
 
+        if (sale.SalesmanId.HasValue && sale.Salesman == null)
+        {
+            sale.Salesman = await _context.Salesmen
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == sale.SalesmanId.Value);
+        }
+
+        if (sale.CustomerId.HasValue && sale.Customer == null)
+        {
+            sale.Customer = await _context.Customers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == sale.CustomerId.Value);
+        }
+
         var result = ToDto(sale);
         _context.ChangeTracker.Clear();
         return result;
@@ -1993,7 +2007,21 @@ public class SaleService : ISaleService
                 await transaction.CommitAsync();
             }
 
-            var result = ToDto(sale);
+            if (sale.SalesmanId.HasValue && sale.Salesman == null)
+        {
+            sale.Salesman = await _context.Salesmen
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == sale.SalesmanId.Value);
+        }
+
+        if (sale.CustomerId.HasValue && sale.Customer == null)
+        {
+            sale.Customer = await _context.Customers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == sale.CustomerId.Value);
+        }
+
+        var result = ToDto(sale);
             _context.ChangeTracker.Clear();
             return result;
         }
