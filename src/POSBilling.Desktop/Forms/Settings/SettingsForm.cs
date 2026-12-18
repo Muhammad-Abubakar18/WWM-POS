@@ -890,9 +890,8 @@ public partial class SettingsForm : Form
         });
         _cmbPrintMode.SelectedIndexChanged += (s, e) =>
         {
-            // Label Printer & Receipt Printer remain enabled in all modes; Secondary Printer only for Mode 1
             _cmbCashierPrinter.Enabled = true;
-            _cmbKitchenPrinter.Enabled = _cmbPrintMode.SelectedIndex == 0;
+            _cmbKitchenPrinter.Enabled = true;
         };
 
         _cmbCashierPrinter = new ComboBox { Width = 400, Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList };
