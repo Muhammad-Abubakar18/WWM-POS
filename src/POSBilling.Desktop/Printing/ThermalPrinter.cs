@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Printing;
 using System.Windows.Forms;
@@ -38,10 +38,12 @@ public class ThermalPrinter
             using (PrintPreviewDialog previewDialog = new PrintPreviewDialog())
             {
                 previewDialog.Document = pd;
-                previewDialog.Width = 400;
-                previewDialog.Height = 600;
+                previewDialog.Width = 680;
+                previewDialog.Height = 820;
+                previewDialog.StartPosition = FormStartPosition.CenterScreen;
                 previewDialog.ShowIcon = false;
-                previewDialog.Text = "Receipt Preview";
+                previewDialog.Text = "Receipt Preview (Press Enter to Print, Esc to Close)";
+                POSBilling.Desktop.Helpers.ReceiptPrinter.ConfigurePrintPreview(previewDialog, pd, 1.5);
                 previewDialog.ShowDialog();
             }
         }

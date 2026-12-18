@@ -83,17 +83,45 @@ public class ReceiptPrinter
             using var previewDlg = new PrintPreviewDialog
             {
                 Document = pd,
-                Width = 480,
-                Height = 700,
+                Width = 680,
+                Height = 820,
+                StartPosition = FormStartPosition.CenterScreen,
                 ShowIcon = false,
-                Text = "Receipt Print Preview"
+                Text = "Receipt Print Preview (Press Enter to Print, Esc to Close)"
             };
+            ConfigurePrintPreview(previewDlg, pd, 1.5);
             previewDlg.ShowDialog();
         }
         else
         {
             pd.Print();
         }
+    }
+
+    public static void ConfigurePrintPreview(PrintPreviewDialog previewDlg, PrintDocument pd, double zoom = 1.5)
+    {
+        previewDlg.KeyPreview = true;
+        previewDlg.Shown += (_, __) =>
+        {
+            previewDlg.PrintPreviewControl.AutoZoom = false;
+            previewDlg.PrintPreviewControl.Zoom = zoom;
+            previewDlg.Activate();
+        };
+        previewDlg.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                pd.Print();
+                previewDlg.Close();
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                e.Handled = true;
+                previewDlg.Close();
+            }
+        };
     }
 
     public bool SaveToFile(string filePath)

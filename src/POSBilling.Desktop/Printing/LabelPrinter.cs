@@ -65,11 +65,13 @@ public class LabelPrinter
             using var previewDialog = new PrintPreviewDialog
             {
                 Document = pd,
-                Width = 720,
-                Height = 560,
+                Width = 780,
+                Height = 640,
+                StartPosition = FormStartPosition.CenterScreen,
                 ShowIcon = false,
-                Text = $"Label Print Preview ({_expandedQueue.Count} sticker(s))"
+                Text = $"Label Print Preview ({_expandedQueue.Count} sticker(s)) — Press Enter to Print"
             };
+            POSBilling.Desktop.Helpers.ReceiptPrinter.ConfigurePrintPreview(previewDialog, pd, 1.5);
             previewDialog.ShowDialog();
         }
         else
