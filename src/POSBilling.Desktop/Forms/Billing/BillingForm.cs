@@ -43,7 +43,7 @@ public partial class BillingForm : Form
     private TextBox _txtPaidAmount = null!;
     private TextBox _txtSplitCash = null!;
     private TextBox _txtSplitOnline = null!;
-    private TableLayoutPanel _pnlPaidSingle = null!;
+    private Panel _pnlPaidSingle = null!;
     private TableLayoutPanel _pnlPaidSplit = null!;
     private Label _lblChange = null!;
 
@@ -111,14 +111,14 @@ public partial class BillingForm : Form
 
         this.Load += (s, e) =>
         {
-            if (ClientSize.Width > 700)
-                mainSplit.SplitterDistance = Math.Max(250, ClientSize.Width - 480);
+            if (ClientSize.Width > 740)
+                mainSplit.SplitterDistance = Math.Max(250, ClientSize.Width - 510);
         };
 
         this.SizeChanged += (s, e) =>
         {
-            if (ClientSize.Width > 700)
-                mainSplit.SplitterDistance = Math.Max(250, ClientSize.Width - 480);
+            if (ClientSize.Width > 740)
+                mainSplit.SplitterDistance = Math.Max(250, ClientSize.Width - 510);
         };
 
         // ==========================================
@@ -280,7 +280,7 @@ public partial class BillingForm : Form
         };
         rightTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F)); // Row 0: Cart Header
         rightTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100F)); // Row 1: Cart Grid
-        rightTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 375F)); // Row 2: Checkout Panel
+        rightTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 395F)); // Row 2: Checkout Panel
 
         // Row 0: Cart Header
         var cartHeader = new TableLayoutPanel
@@ -419,7 +419,7 @@ public partial class BillingForm : Form
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F)); // Row 2: Disc, Return, Tax
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F)); // Row 3: Cash, Online/Card, Pay Later buttons
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F)); // Row 4: Online Payment Channel Dropdown
-        checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 54F)); // Row 5: Paid Amount & Change Due
+        checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F)); // Row 5: Paid Amount & Change Due
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F)); // Row 6: Complete Order Button
 
         checkoutTable.Paint += (s, e) =>
@@ -552,10 +552,11 @@ public partial class BillingForm : Form
 
         _btnCash = new Button
         {
-            Text = "✓ 💵 Cash",
+            Text = "✓ Cash",
             Dock = DockStyle.Fill,
             Height = 36,
             Margin = new Padding(0, 0, 2, 0),
+            Padding = new Padding(0),
             Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
@@ -564,10 +565,11 @@ public partial class BillingForm : Form
 
         _btnCard = new Button
         {
-            Text = "💳 Online",
+            Text = "Online",
             Dock = DockStyle.Fill,
             Height = 36,
             Margin = new Padding(2, 0, 2, 0),
+            Padding = new Padding(0),
             Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
@@ -581,10 +583,11 @@ public partial class BillingForm : Form
 
         _btnSplit = new Button
         {
-            Text = "🔀 Split",
+            Text = "Split",
             Dock = DockStyle.Fill,
             Height = 36,
             Margin = new Padding(2, 0, 2, 0),
+            Padding = new Padding(0),
             Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
@@ -593,10 +596,11 @@ public partial class BillingForm : Form
 
         _btnPayLater = new Button
         {
-            Text = "⏳ Pay Later",
+            Text = "Pay Later",
             Dock = DockStyle.Fill,
             Height = 36,
             Margin = new Padding(2, 0, 0, 0),
+            Padding = new Padding(0),
             Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
@@ -616,12 +620,12 @@ public partial class BillingForm : Form
             RowCount = 1,
             Margin = new Padding(0, 2, 0, 2)
         };
-        rowOnline.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 115F));
+        rowOnline.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100F));
         rowOnline.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
         var lblOnlineChan = new Label
         {
-            Text = "Online Provider:",
+            Text = "Online Via:",
             Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             ForeColor = AppTheme.AccentPrimary,
             Dock = DockStyle.Fill,
@@ -648,7 +652,7 @@ public partial class BillingForm : Form
         rowOnline.Controls.Add(lblOnlineChan, 0, 0);
         rowOnline.Controls.Add(_cmbOnlineChannel, 1, 0);
 
-        // Row 5: Paid (PKR) Input + Change Due (62% / 38% so Split Cash+Online has generous room)
+        // Row 5: Paid (PKR) Input + Change Due (55% / 45% so neither Split nor Change ever clips)
         var row3 = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -656,113 +660,93 @@ public partial class BillingForm : Form
             RowCount = 1,
             Margin = new Padding(0, 2, 0, 2)
         };
-        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
-        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
+        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
 
         var pnlPaidHost = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0) };
 
-        _pnlPaidSingle = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = new Padding(0)
-        };
-        _pnlPaidSingle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        _pnlPaidSingle.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
-        _pnlPaidSingle.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        _pnlPaidSingle = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
 
-        var lblPaid = new Label { Text = "Paid Amount (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblPaid = new Label { Text = "Paid Amount (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Top, AutoSize = true };
         _txtPaidAmount = new TextBox
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             Text = "0",
             TextAlign = HorizontalAlignment.Right,
             Font = AppTheme.FontBodyBold,
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary,
-            Margin = new Padding(0, 1, 0, 0)
+            ForeColor = AppTheme.TextPrimary
         };
         _txtPaidAmount.TextChanged += (s, e) => CalculateTotals();
-        _pnlPaidSingle.Controls.Add(lblPaid, 0, 0);
-        _pnlPaidSingle.Controls.Add(_txtPaidAmount, 0, 1);
+        // Add textbox first, label second so Dock=Top places label above textbox cleanly at any DPI
+        _pnlPaidSingle.Controls.Add(_txtPaidAmount);
+        _pnlPaidSingle.Controls.Add(lblPaid);
 
         _pnlPaidSplit = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            RowCount = 2,
+            RowCount = 1,
             Visible = false,
             Margin = new Padding(0)
         };
         _pnlPaidSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         _pnlPaidSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        _pnlPaidSplit.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
-        _pnlPaidSplit.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        var lblSplitCash = new Label { Text = "💵 Cash (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
-        var lblSplitOnline = new Label { Text = "💳 Online (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft, Margin = new Padding(6, 0, 0, 0) };
-
+        var pnlSplitCash = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 5, 0) };
+        var lblSplitCash = new Label { Text = "Cash (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Top, AutoSize = true };
         _txtSplitCash = new TextBox
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             Text = "0",
             TextAlign = HorizontalAlignment.Right,
             Font = AppTheme.FontBodyBold,
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary,
-            Margin = new Padding(0, 1, 6, 0)
+            ForeColor = AppTheme.TextPrimary
         };
         _txtSplitCash.Enter += (s, e) => _txtSplitCash.SelectAll();
         _txtSplitCash.TextChanged += (s, e) => OnSplitCashChanged();
+        pnlSplitCash.Controls.Add(_txtSplitCash);
+        pnlSplitCash.Controls.Add(lblSplitCash);
 
+        var pnlSplitOnline = new Panel { Dock = DockStyle.Fill, Margin = new Padding(5, 0, 0, 0) };
+        var lblSplitOnline = new Label { Text = "Online (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Top, AutoSize = true };
         _txtSplitOnline = new TextBox
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
             Text = "0",
             TextAlign = HorizontalAlignment.Right,
             Font = AppTheme.FontBodyBold,
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary,
-            Margin = new Padding(6, 1, 0, 0)
+            ForeColor = AppTheme.TextPrimary
         };
         _txtSplitOnline.Enter += (s, e) => _txtSplitOnline.SelectAll();
         _txtSplitOnline.TextChanged += (s, e) => OnSplitOnlineChanged();
+        pnlSplitOnline.Controls.Add(_txtSplitOnline);
+        pnlSplitOnline.Controls.Add(lblSplitOnline);
 
-        _pnlPaidSplit.Controls.Add(lblSplitCash, 0, 0);
-        _pnlPaidSplit.Controls.Add(lblSplitOnline, 1, 0);
-        _pnlPaidSplit.Controls.Add(_txtSplitCash, 0, 1);
-        _pnlPaidSplit.Controls.Add(_txtSplitOnline, 1, 1);
+        _pnlPaidSplit.Controls.Add(pnlSplitCash, 0, 0);
+        _pnlPaidSplit.Controls.Add(pnlSplitOnline, 1, 0);
 
         pnlPaidHost.Controls.Add(_pnlPaidSingle);
         pnlPaidHost.Controls.Add(_pnlPaidSplit);
 
-        var pnlChange = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = new Padding(6, 0, 0, 0)
-        };
-        pnlChange.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        pnlChange.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
-        pnlChange.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-
-        var lblChangeTitle = new Label { Text = "Change / Balance", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var pnlChange = new Panel { Dock = DockStyle.Fill, Margin = new Padding(8, 0, 0, 0) };
+        var lblChangeTitle = new Label { Text = "Change / Due", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Top, AutoSize = true };
         _lblChange = new Label
         {
             Text = "PKR 0",
             Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             ForeColor = AppTheme.TextSecondary,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true
+            Dock = DockStyle.Top,
+            Height = 28,
+            TextAlign = ContentAlignment.MiddleLeft
         };
-        pnlChange.Controls.Add(lblChangeTitle, 0, 0);
-        pnlChange.Controls.Add(_lblChange, 0, 1);
+        pnlChange.Controls.Add(_lblChange);
+        pnlChange.Controls.Add(lblChangeTitle);
 
         row3.Controls.Add(pnlPaidHost, 0, 0);
         row3.Controls.Add(pnlChange, 1, 0);
@@ -1815,13 +1799,13 @@ public partial class BillingForm : Form
     {
         _selectedPayment = method;
         AppTheme.StyleSecondaryButton(_btnCash);
-        _btnCash.Text = "💵 Cash";
+        _btnCash.Text = "Cash";
         AppTheme.StyleSecondaryButton(_btnCard);
-        _btnCard.Text = "💳 Online";
+        _btnCard.Text = "Online";
         AppTheme.StyleSecondaryButton(_btnSplit);
-        _btnSplit.Text = "🔀 Split";
+        _btnSplit.Text = "Split";
         AppTheme.StyleSecondaryButton(_btnPayLater);
-        _btnPayLater.Text = "⏳ Pay Later";
+        _btnPayLater.Text = "Pay Later";
 
         _pnlPaidSplit.Visible = method == PaymentMethod.Split;
         _pnlPaidSingle.Visible = method != PaymentMethod.Split;
@@ -1829,18 +1813,18 @@ public partial class BillingForm : Form
         if (method == PaymentMethod.Cash)
         {
             AppTheme.StylePrimaryButton(_btnCash);
-            _btnCash.Text = "✓ 💵 Cash";
+            _btnCash.Text = "✓ Cash";
         }
         else if (method == PaymentMethod.Card)
         {
             AppTheme.StylePrimaryButton(_btnCard);
             string channelLabel = GetOnlineChannelLabel();
-            _btnCard.Text = $"✓ 💳 {channelLabel}";
+            _btnCard.Text = $"✓ {channelLabel}";
         }
         else if (method == PaymentMethod.Split)
         {
             AppTheme.StylePrimaryButton(_btnSplit);
-            _btnSplit.Text = "✓ 🔀 Split";
+            _btnSplit.Text = "✓ Split";
             decimal total = GetCurrentBillTotal();
             _isUpdatingSplit = true;
             _txtSplitCash.Text = "0";
@@ -1852,7 +1836,7 @@ public partial class BillingForm : Form
         else if (method == PaymentMethod.PayLater)
         {
             AppTheme.StyleCustomColorButton(_btnPayLater, AppTheme.AccentWarning);
-            _btnPayLater.Text = "✓ ⏳ Pay Later";
+            _btnPayLater.Text = "✓ Pay Later";
             _txtPaidAmount.Text = "0";
         }
 
