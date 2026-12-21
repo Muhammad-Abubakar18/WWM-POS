@@ -25,6 +25,8 @@ public static class DbSeeder
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE ProductVariants ADD COLUMN PurchasePrice TEXT NULL;"); } catch {}
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Users ADD COLUMN AllowedTabs TEXT NULL;"); } catch {}
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Salesmen ADD COLUMN CommissionBasis INTEGER NOT NULL DEFAULT 0;"); } catch {}
+        try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Salesmen ADD COLUMN MonthlySalary TEXT NOT NULL DEFAULT '0';"); } catch {}
+        try { await context.Database.ExecuteSqlRawAsync("CREATE TABLE IF NOT EXISTS SalesmanLedgerEntries (Id INTEGER PRIMARY KEY AUTOINCREMENT, SalesmanId INTEGER NOT NULL, EntryDate TEXT NOT NULL, EntryType INTEGER NOT NULL, Amount TEXT NOT NULL DEFAULT '0', Notes TEXT NULL, ExpenseId INTEGER NULL, CreatedByUserId INTEGER NULL, CreatedAt TEXT NOT NULL, CONSTRAINT FK_SalesmanLedgerEntries_Salesmen_SalesmanId FOREIGN KEY (SalesmanId) REFERENCES Salesmen (Id) ON DELETE RESTRICT, CONSTRAINT FK_SalesmanLedgerEntries_Expenses_ExpenseId FOREIGN KEY (ExpenseId) REFERENCES Expenses (Id) ON DELETE SET NULL);"); } catch {}
 
         // Safely add new Supplier columns if running on an existing database
         try { await context.Database.ExecuteSqlRawAsync("ALTER TABLE Suppliers ADD COLUMN SupplierOf TEXT NULL;"); } catch {}

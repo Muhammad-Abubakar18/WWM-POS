@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IBrandService, BrandService>();
         services.AddScoped<IExchangeService, ExchangeService>();
         services.AddScoped<ISalesmanService, SalesmanService>();
+        services.AddScoped<ISalesmanLedgerService, SalesmanLedgerService>();
         services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<IUnitOfMeasureService, UnitOfMeasureService>();
         services.AddScoped<ISupplyService, SupplyService>();

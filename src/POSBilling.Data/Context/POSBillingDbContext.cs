@@ -14,6 +14,7 @@ public class POSBillingDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<Salesman> Salesmen => Set<Salesman>();
+    public DbSet<SalesmanLedgerEntry> SalesmanLedgerEntries => Set<SalesmanLedgerEntry>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();

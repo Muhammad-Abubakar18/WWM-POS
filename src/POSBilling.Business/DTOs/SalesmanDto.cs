@@ -10,7 +10,8 @@ public record SalesmanDto(
     decimal CommissionRate,
     bool IsActive,
     int SalesCount,
-    CommissionBasis CommissionBasis = CommissionBasis.PercentOfSale
+    CommissionBasis CommissionBasis = CommissionBasis.PercentOfSale,
+    decimal MonthlySalary = 0
 );
 
 public record CreateSalesmanDto(
@@ -18,5 +19,6 @@ public record CreateSalesmanDto(
     string? Phone,
     string? Email,
     decimal CommissionRate,
-    CommissionBasis CommissionBasis = CommissionBasis.PercentOfSale
+    CommissionBasis CommissionBasis = CommissionBasis.PercentOfSale,
+    decimal MonthlySalary = 0
 );

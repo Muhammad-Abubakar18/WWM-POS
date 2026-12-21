@@ -169,7 +169,8 @@ public sealed class SalesmanListForm : Form
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Phone", HeaderText = "Phone / Contact", FillWeight = 120 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Email", HeaderText = "Email Address", FillWeight = 150 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "CommissionRate", HeaderText = "Commission Rate", FillWeight = 100 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SalesCount", HeaderText = "Total Orders", FillWeight = 90 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "MonthlySalary", HeaderText = "Base Salary", FillWeight = 95 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SalesCount", HeaderText = "Total Orders", FillWeight = 85 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Status", FillWeight = 90 });
 
         _grid.CellFormatting += Grid_CellFormatting;
@@ -191,12 +192,19 @@ public sealed class SalesmanListForm : Form
         AppTheme.StyleSecondaryButton(btnEdit);
         btnEdit.Click += BtnEdit_Click;
 
+        var btnLedger = new Button { Text = "📒 Ledger / Payroll", Width = 160, Height = 38 };
+        AppTheme.StyleSecondaryButton(btnLedger);
+        btnLedger.ForeColor = AppTheme.NavyPrimary;
+        btnLedger.Font = AppTheme.FontBodyBold;
+        btnLedger.Click += async (_, __) => await OpenLedgerAsync();
+
         var btnDelete = new Button { Text = "🗑 Deactivate", Width = 130, Height = 38 };
         AppTheme.StyleDangerButton(btnDelete);
         btnDelete.Click += async (s, e) => await BtnDeleteAsync();
 
         actionPanel.Controls.Add(btnAdd);
         actionPanel.Controls.Add(btnEdit);
+        actionPanel.Controls.Add(btnLedger);
         actionPanel.Controls.Add(btnDelete);
 
         rootTable.Controls.Add(headerPanel, 0, 0);
@@ -313,6 +321,7 @@ public sealed class SalesmanListForm : Form
                     string.IsNullOrWhiteSpace(s.Phone) ? "—" : s.Phone,
                     string.IsNullOrWhiteSpace(s.Email) ? "—" : s.Email,
                     POSBilling.Business.Helpers.CommissionCalculator.FormatRateDisplay(s.CommissionRate, s.CommissionBasis),
+                    UIHelper.FormatCurrency(s.MonthlySalary),
                     s.SalesCount.ToString("N0"),
                     s.IsActive ? "Active" : "Inactive"
                 );
@@ -339,6 +348,17 @@ public sealed class SalesmanListForm : Form
         using var dlg = new SalesmanEditForm(_serviceProvider);
         if (dlg.ShowDialog(this) == DialogResult.OK)
             _ = LoadAsync();
+    }
+
+    private async Task OpenLedgerAsync()
+    {
+        int? selectedId = null;
+        if (_grid.CurrentRow != null && _grid.CurrentRow.Cells["Id"].Value is int id)
+            selectedId = id;
+
+        using var dlg = new SalesmanLedgerForm(_serviceProvider, selectedId);
+        dlg.ShowDialog(this);
+        await LoadAsync();
     }
 
     private void BtnEdit_Click(object? sender, EventArgs e)

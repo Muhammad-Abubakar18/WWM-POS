@@ -38,6 +38,7 @@ public class SalesmanService : ISalesmanService
             Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim(),
             CommissionRate = dto.CommissionRate,
             CommissionBasis = dto.CommissionBasis,
+            MonthlySalary = dto.MonthlySalary,
             IsActive = true,
             CreatedAt = DateTime.Now
         };
@@ -55,6 +56,7 @@ public class SalesmanService : ISalesmanService
         s.Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
         s.CommissionRate = dto.CommissionRate;
         s.CommissionBasis = dto.CommissionBasis;
+        s.MonthlySalary = dto.MonthlySalary;
 
         await _salesmanRepo.UpdateAsync(s);
     }
@@ -71,6 +73,7 @@ public class SalesmanService : ISalesmanService
         s.Id, s.Name, s.Phone, s.Email, s.CommissionRate,
         s.IsActive, s.Sales.Count(x => x.Status != POSBilling.Common.Enums.SaleStatus.Cancelled &&
                                        x.Status != POSBilling.Common.Enums.SaleStatus.Returned),
-        s.CommissionBasis
+        s.CommissionBasis,
+        s.MonthlySalary
     );
 }

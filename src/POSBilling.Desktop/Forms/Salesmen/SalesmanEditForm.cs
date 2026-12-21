@@ -21,6 +21,7 @@ public sealed class SalesmanEditForm : Form
     private ComboBox _cmbCommissionBasis = null!;
     private Label _lblCommission = null!;
     private TextBox _txtCommission = null!;
+    private TextBox _txtMonthlySalary = null!;
     private Button _btnSave = null!;
     private Button _btnCancel = null!;
 
@@ -43,7 +44,7 @@ public sealed class SalesmanEditForm : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
-        Size = new Size(560, 610);
+        Size = new Size(560, 685);
         BackColor = AppTheme.BackgroundDark;
         ForeColor = AppTheme.TextPrimary;
         Font = AppTheme.FontBody;
@@ -124,6 +125,13 @@ public sealed class SalesmanEditForm : Form
         pnlComm.Location = new Point(28, y + 22);
         pnlComm.Width = 468;
 
+        y += 74;
+        var lblSalary = new Label { Text = "Base Monthly Salary (PKR)", ForeColor = AppTheme.TextPrimary, Font = AppTheme.FontBodyBold, AutoSize = true, Location = new Point(28, y), UseMnemonic = false };
+        _txtMonthlySalary = new TextBox { Width = 468, Font = AppTheme.FontBody, Text = "0" };
+        var pnlSalary = AppTheme.WrapInputPanel(_txtMonthlySalary, "Base monthly salary in PKR (e.g. 25000, or 0 if commission-only)");
+        pnlSalary.Location = new Point(28, y + 22);
+        pnlSalary.Width = 468;
+
         // Bottom Actions
         y += 84;
         _btnCancel = new Button { Text = "Cancel", Width = 110, Height = 42, Location = new Point(246, y) };
@@ -142,6 +150,7 @@ public sealed class SalesmanEditForm : Form
             lblEmail, pnlEmail,
             lblBasis, _cmbCommissionBasis,
             _lblCommission, pnlComm,
+            lblSalary, pnlSalary,
             _btnCancel, _btnSave
         });
 
@@ -184,6 +193,7 @@ public sealed class SalesmanEditForm : Form
                 };
                 UpdateCommissionLabel();
                 _txtCommission.Text = s.CommissionRate.ToString("0.##");
+                _txtMonthlySalary.Text = s.MonthlySalary.ToString("0.##");
             }
         }
         catch (Exception ex) 
@@ -213,7 +223,14 @@ public sealed class SalesmanEditForm : Form
             return;
         }
 
-        var dto = new CreateSalesmanDto(name, _txtPhone.Text.Trim(), _txtEmail.Text.Trim(), commRate, basis);
+        if (!decimal.TryParse(_txtMonthlySalary.Text, out var monthlySalary) || monthlySalary < 0)
+        {
+            UIHelper.ShowWarning("Please enter a valid non-negative Base Monthly Salary (0 or more).");
+            _txtMonthlySalary.Focus();
+            return;
+        }
+
+        var dto = new CreateSalesmanDto(name, _txtPhone.Text.Trim(), _txtEmail.Text.Trim(), commRate, basis, monthlySalary);
         try
         {
             if (_salesmanId.HasValue)
