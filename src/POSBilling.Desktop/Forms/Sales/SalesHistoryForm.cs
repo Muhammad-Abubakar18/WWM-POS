@@ -283,8 +283,9 @@ public sealed class SalesHistoryForm : Form
 
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "Id", Visible = false });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Invoice", HeaderText = "Invoice Number", FillWeight = 140 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Customer", HeaderText = "Customer", FillWeight = 130 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Date", HeaderText = "Sale Date & Time", FillWeight = 130 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Customer", HeaderText = "Customer", FillWeight = 125 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Salesman", HeaderText = "Salesman", FillWeight = 105 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Date", HeaderText = "Sale Date & Time", FillWeight = 125 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Items", HeaderText = "Items", FillWeight = 70 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Total", HeaderText = "Total Amount", FillWeight = 110 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Paid", HeaderText = "Paid Amount", FillWeight = 100 });
@@ -584,7 +585,8 @@ public sealed class SalesHistoryForm : Form
                 filtered = filtered.Where(s =>
                     s.InvoiceNumber.ToLower().Contains(term) ||
                     (s.CustomerName?.ToLower().Contains(term) ?? false) ||
-                    (s.CustomerPhone?.ToLower().Contains(term) ?? false)
+                    (s.CustomerPhone?.ToLower().Contains(term) ?? false) ||
+                    (s.SalesmanName?.ToLower().Contains(term) ?? false)
                 );
             }
 
@@ -647,10 +649,13 @@ public sealed class SalesHistoryForm : Form
                     _ => s.PaymentMethod.ToString()
                 };
 
+                string salesmanText = string.IsNullOrWhiteSpace(s.SalesmanName) ? "—" : s.SalesmanName;
+
                 _grid.Rows.Add(
                     s.Id,
                     invText,
                     custText,
+                    salesmanText,
                     s.SaleDate.ToString("yyyy-MM-dd HH:mm"),
                     s.Items.Sum(i => i.Quantity),
                     UIHelper.FormatCurrency(s.TotalAmount),
