@@ -61,30 +61,41 @@ public sealed class SalesmanLedgerForm : Form
             Padding = new Padding(16),
             BackColor = AppTheme.BackgroundDark
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 0: Header
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));  // 1: Filter bar
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));  // 2: KPI cards
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));  // 3: Quick action buttons
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));         // 0: Header
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));  // 1: Filter bar
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 88F));  // 2: KPI cards
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));  // 3: Quick action buttons
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // 4: Tabs (Ledger / Sales)
 
         // 0. Header
-        var pnlHeader = new Panel { Dock = DockStyle.Fill };
+        var pnlHeader = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        pnlHeader.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pnlHeader.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         pnlHeader.Controls.Add(new Label
         {
             Text = "📒 Salesman Payroll, Advances, Fines & Commission Ledger",
             Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
             ForeColor = AppTheme.AccentPrimary,
-            Location = new Point(0, 0),
-            AutoSize = true
-        });
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 0, 0, 2)
+        }, 0, 0);
         pnlHeader.Controls.Add(new Label
         {
             Text = "Net Payable = Base Salary + Earned Commission + Bonuses − Advances − Fines − Already Paid",
             Font = AppTheme.FontSmall,
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(2, 26),
-            AutoSize = true
-        });
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(2, 0, 0, 0)
+        }, 0, 1);
 
         // 1. Filter Bar
         var pnlFilter = new TableLayoutPanel
@@ -93,17 +104,26 @@ public sealed class SalesmanLedgerForm : Form
             ColumnCount = 6,
             RowCount = 1,
             BackColor = AppTheme.BackgroundCard,
-            Padding = new Padding(10, 8, 10, 8),
+            Padding = new Padding(12, 8, 12, 8),
             Margin = new Padding(0, 0, 0, 8)
         };
-        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85F));
+        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70F));
-        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165F));
-        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 115F));
-        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165F));
+        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 210F));
+        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135F));
+        pnlFilter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170F));
 
-        pnlFilter.Controls.Add(new Label { Text = "Salesman:", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        pnlFilter.Controls.Add(new Label
+        {
+            Text = "Salesman:",
+            Font = AppTheme.FontBodyBold,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0, 0, 8, 0),
+            UseMnemonic = false
+        }, 0, 0);
         _cmbSalesman = new ComboBox
         {
             Dock = DockStyle.Fill,
@@ -111,12 +131,21 @@ public sealed class SalesmanLedgerForm : Form
             Font = AppTheme.FontBody,
             BackColor = AppTheme.BackgroundInput,
             ForeColor = AppTheme.TextPrimary,
-            Margin = new Padding(0, 2, 12, 2)
+            Margin = new Padding(0, 2, 14, 2)
         };
         _cmbSalesman.SelectedIndexChanged += async (_, __) => { if (!_isLoading) await RefreshStatementAsync(); };
         pnlFilter.Controls.Add(_cmbSalesman, 1, 0);
 
-        pnlFilter.Controls.Add(new Label { Text = "Month:", Font = AppTheme.FontBodyBold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 2, 0);
+        pnlFilter.Controls.Add(new Label
+        {
+            Text = "Month:",
+            Font = AppTheme.FontBodyBold,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0, 0, 8, 0),
+            UseMnemonic = false
+        }, 2, 0);
         _dtpMonth = new DateTimePicker
         {
             Dock = DockStyle.Fill,
@@ -129,12 +158,12 @@ public sealed class SalesmanLedgerForm : Form
         _dtpMonth.ValueChanged += async (_, __) => { if (!_isLoading) await RefreshStatementAsync(); };
         pnlFilter.Controls.Add(_dtpMonth, 3, 0);
 
-        var btnRefresh = new Button { Text = "🔄 Refresh", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 8, 1) };
+        var btnRefresh = new Button { Text = "🔄 Refresh", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 8, 1), UseMnemonic = false };
         AppTheme.StyleSecondaryButton(btnRefresh);
         btnRefresh.Click += async (_, __) => await RefreshStatementAsync();
         pnlFilter.Controls.Add(btnRefresh, 4, 0);
 
-        var btnPdf = new Button { Text = "🖨 Export PDF", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 1) };
+        var btnPdf = new Button { Text = "🖨 Export PDF", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 1), UseMnemonic = false };
         AppTheme.StylePrimaryButton(btnPdf);
         btnPdf.Click += (_, __) => ExportPdfStatement();
         pnlFilter.Controls.Add(btnPdf, 5, 0);
@@ -173,7 +202,7 @@ public sealed class SalesmanLedgerForm : Form
 
         Button MakeActionBtn(string text, Color? fg = null, bool primary = false)
         {
-            var b = new Button { Text = text, AutoSize = true, Height = 36, Padding = new Padding(10, 0, 10, 0), Margin = new Padding(0, 0, 8, 0) };
+            var b = new Button { Text = text, AutoSize = true, Height = 38, Padding = new Padding(12, 0, 12, 0), Margin = new Padding(0, 0, 8, 0), UseMnemonic = false };
             if (primary) AppTheme.StylePrimaryButton(b);
             else AppTheme.StyleSecondaryButton(b);
             if (fg.HasValue) b.ForeColor = fg.Value;
@@ -208,7 +237,7 @@ public sealed class SalesmanLedgerForm : Form
         _gridLedger.Columns.Add(new DataGridViewTextBoxColumn { Name = "Date", HeaderText = "Date", FillWeight = 90 });
         _gridLedger.Columns.Add(new DataGridViewTextBoxColumn { Name = "Type", HeaderText = "Entry Type", FillWeight = 115 });
         _gridLedger.Columns.Add(new DataGridViewTextBoxColumn { Name = "Amount", HeaderText = "Amount", FillWeight = 95 });
-        _gridLedger.Columns.Add(new DataGridViewTextBoxColumn { Name = "ExpenseSync", HeaderText = "Expense Sync", FillWeight = 95 });
+        _gridLedger.Columns.Add(new DataGridViewTextBoxColumn { Name = "ExpenseSync", HeaderText = "Expense Sync", FillWeight = 120 });
         _gridLedger.Columns.Add(new DataGridViewTextBoxColumn { Name = "Notes", HeaderText = "Reason / Notes", FillWeight = 230 });
         tabLedger.Controls.Add(_gridLedger);
 
@@ -418,35 +447,105 @@ public sealed class SalesmanLedgerForm : Form
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = false,
-            Size = new Size(440, 355),
+            Size = new Size(500, 445),
+            MinimumSize = new Size(480, 420),
             BackColor = AppTheme.BackgroundDark,
             ForeColor = AppTheme.TextPrimary,
             Font = AppTheme.FontBody
         };
 
-        var lblAmt = new Label { Text = "Amount (PKR) *", Font = AppTheme.FontBodyBold, Location = new Point(20, 18), AutoSize = true };
+        var dlgRoot = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 9,
+            Padding = new Padding(20, 16, 20, 16),
+            BackColor = AppTheme.BackgroundDark
+        };
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize));         // 0: Banner
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize));         // 1: Amount label
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));    // 2: Amount input
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize));         // 3: Date label
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));    // 4: Date input
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize));         // 5: Notes label
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));    // 6: Notes input
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize));         // 7: Expense checkbox
+        dlgRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));    // 8: Footer buttons
+
+        var pnlDlgBanner = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            BackColor = AppTheme.NavyPrimary,
+            Padding = new Padding(12, 10, 12, 10),
+            Margin = new Padding(0, 0, 0, 12)
+        };
+        pnlDlgBanner.Controls.Add(new Label
+        {
+            Text = title,
+            Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+            ForeColor = AppTheme.SecondaryBackground,
+            AutoSize = true,
+            UseMnemonic = false,
+            Dock = DockStyle.Fill
+        });
+
+        var lblAmt = new Label
+        {
+            Text = "Amount (PKR) *",
+            Font = AppTheme.FontBodyBold,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 0, 0, 4)
+        };
         var numAmt = new NumericUpDown
         {
-            Location = new Point(20, 40),
-            Width = 380,
+            Dock = DockStyle.Fill,
             Maximum = 10000000,
             DecimalPlaces = 0,
             ThousandsSeparator = true,
             Value = Math.Clamp(defaultAmount, 0m, 10000000m),
-            Font = new Font("Segoe UI", 11f, FontStyle.Bold)
+            Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 0, 0, 10)
         };
 
-        var lblDate = new Label { Text = "Entry Date", Font = AppTheme.FontBodyBold, Location = new Point(20, 78), AutoSize = true };
-        var dtpDate = new DateTimePicker { Location = new Point(20, 100), Width = 380, Format = DateTimePickerFormat.Short, Value = DateTime.Today };
+        var lblDate = new Label
+        {
+            Text = "Entry Date",
+            Font = AppTheme.FontBodyBold,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        var dtpDate = new DateTimePicker
+        {
+            Dock = DockStyle.Fill,
+            Format = DateTimePickerFormat.Short,
+            Value = DateTime.Today,
+            Font = AppTheme.FontBody,
+            Margin = new Padding(0, 0, 0, 10)
+        };
 
-        var lblNotes = new Label { Text = "Reason / Notes", Font = AppTheme.FontBodyBold, Location = new Point(20, 138), AutoSize = true };
+        var lblNotes = new Label
+        {
+            Text = "Reason / Notes",
+            Font = AppTheme.FontBodyBold,
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 0, 0, 4)
+        };
         var txtNotes = new TextBox
         {
-            Location = new Point(20, 160),
-            Width = 380,
-            Height = 56,
+            Dock = DockStyle.Fill,
             Multiline = true,
+            ScrollBars = ScrollBars.Vertical,
             BorderStyle = BorderStyle.FixedSingle,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            Font = AppTheme.FontBody,
+            Margin = new Padding(0, 0, 0, 8),
             PlaceholderText = entryType == SalesmanLedgerType.Fine ? "e.g. Late arrival / stock shortage..." : "Optional notes..."
         };
 
@@ -455,15 +554,20 @@ public sealed class SalesmanLedgerForm : Form
             Text = "Also record in Store Expenses (Salaries)",
             Checked = entryType != SalesmanLedgerType.Fine,
             Visible = entryType != SalesmanLedgerType.Fine,
-            Location = new Point(20, 226),
-            AutoSize = true
+            AutoSize = true,
+            UseMnemonic = false,
+            Margin = new Padding(0, 2, 0, 8)
         };
 
-        var btnCancel = new Button { Text = "Cancel", Width = 100, Height = 36, Location = new Point(190, 266) };
-        AppTheme.StyleSecondaryButton(btnCancel);
-        btnCancel.Click += (_, __) => dlg.DialogResult = DialogResult.Cancel;
+        var pnlDlgFooter = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, 8, 0, 0)
+        };
 
-        var btnSave = new Button { Text = "💾 Save Entry", Width = 125, Height = 36, Location = new Point(296, 266) };
+        var btnSave = new Button { Text = "💾 Save Entry", Width = 140, Height = 38, Margin = new Padding(0), UseMnemonic = false };
         AppTheme.StylePrimaryButton(btnSave);
         btnSave.Click += (_, __) =>
         {
@@ -475,7 +579,26 @@ public sealed class SalesmanLedgerForm : Form
             dlg.DialogResult = DialogResult.OK;
         };
 
-        dlg.Controls.AddRange(new Control[] { lblAmt, numAmt, lblDate, dtpDate, lblNotes, txtNotes, chkExpense, btnCancel, btnSave });
+        var btnCancel = new Button { Text = "Cancel", Width = 110, Height = 38, Margin = new Padding(0, 0, 10, 0), UseMnemonic = false };
+        AppTheme.StyleSecondaryButton(btnCancel);
+        btnCancel.Click += (_, __) => dlg.DialogResult = DialogResult.Cancel;
+
+        pnlDlgFooter.Controls.Add(btnSave);
+        pnlDlgFooter.Controls.Add(btnCancel);
+
+        dlgRoot.Controls.Add(pnlDlgBanner, 0, 0);
+        dlgRoot.Controls.Add(lblAmt, 0, 1);
+        dlgRoot.Controls.Add(numAmt, 0, 2);
+        dlgRoot.Controls.Add(lblDate, 0, 3);
+        dlgRoot.Controls.Add(dtpDate, 0, 4);
+        dlgRoot.Controls.Add(lblNotes, 0, 5);
+        dlgRoot.Controls.Add(txtNotes, 0, 6);
+        dlgRoot.Controls.Add(chkExpense, 0, 7);
+        dlgRoot.Controls.Add(pnlDlgFooter, 0, 8);
+
+        dlg.Controls.Add(dlgRoot);
+        dlg.AcceptButton = btnSave;
+        dlg.CancelButton = btnCancel;
 
         if (dlg.ShowDialog(this) != DialogResult.OK)
             return;
