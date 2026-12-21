@@ -43,7 +43,7 @@ public partial class BillingForm : Form
     private TextBox _txtPaidAmount = null!;
     private TextBox _txtSplitCash = null!;
     private TextBox _txtSplitOnline = null!;
-    private Panel _pnlPaidSingle = null!;
+    private TableLayoutPanel _pnlPaidSingle = null!;
     private TableLayoutPanel _pnlPaidSplit = null!;
     private Label _lblChange = null!;
 
@@ -661,23 +661,32 @@ public partial class BillingForm : Form
 
         var pnlPaidHost = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0) };
 
-        _pnlPaidSingle = new Panel { Dock = DockStyle.Fill };
-        var lblPaid = new Label { Text = "Paid Amount (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true };
+        _pnlPaidSingle = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0)
+        };
+        _pnlPaidSingle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        _pnlPaidSingle.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
+        _pnlPaidSingle.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        var lblPaid = new Label { Text = "Paid Amount (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         _txtPaidAmount = new TextBox
         {
-            Location = new Point(0, 18),
-            Width = 220,
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Dock = DockStyle.Fill,
             Text = "0",
             TextAlign = HorizontalAlignment.Right,
             Font = AppTheme.FontBodyBold,
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = AppTheme.BackgroundInput,
-            ForeColor = AppTheme.TextPrimary
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 1, 0, 0)
         };
         _txtPaidAmount.TextChanged += (s, e) => CalculateTotals();
-        _pnlPaidSingle.Controls.Add(lblPaid);
-        _pnlPaidSingle.Controls.Add(_txtPaidAmount);
+        _pnlPaidSingle.Controls.Add(lblPaid, 0, 0);
+        _pnlPaidSingle.Controls.Add(_txtPaidAmount, 0, 1);
 
         _pnlPaidSplit = new TableLayoutPanel
         {
@@ -731,18 +740,29 @@ public partial class BillingForm : Form
         pnlPaidHost.Controls.Add(_pnlPaidSingle);
         pnlPaidHost.Controls.Add(_pnlPaidSplit);
 
-        var pnlChange = new Panel { Dock = DockStyle.Fill, Margin = new Padding(6, 0, 0, 0) };
-        var lblChangeTitle = new Label { Text = "Change Due", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true };
+        var pnlChange = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(6, 0, 0, 0)
+        };
+        pnlChange.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pnlChange.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
+        pnlChange.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        var lblChangeTitle = new Label { Text = "Change / Balance", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         _lblChange = new Label
         {
             Text = "PKR 0",
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             ForeColor = AppTheme.TextSecondary,
-            Location = new Point(0, 16),
-            AutoSize = true
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
         };
-        pnlChange.Controls.Add(lblChangeTitle);
-        pnlChange.Controls.Add(_lblChange);
+        pnlChange.Controls.Add(lblChangeTitle, 0, 0);
+        pnlChange.Controls.Add(_lblChange, 0, 1);
 
         row3.Controls.Add(pnlPaidHost, 0, 0);
         row3.Controls.Add(pnlChange, 1, 0);
@@ -1744,12 +1764,12 @@ public partial class BillingForm : Form
         decimal change = paid - total;
         if (paid <= 0)
         {
-            _lblChange.Text = "Change Due: PKR 0";
+            _lblChange.Text = "PKR 0";
             _lblChange.ForeColor = AppTheme.TextSecondary;
         }
         else
         {
-            _lblChange.Text = change >= 0 ? $"Change Due: PKR {change:N0}" : $"Remaining: PKR {Math.Abs(change):N0}";
+            _lblChange.Text = change >= 0 ? $"PKR {change:N0}" : $"Due: PKR {Math.Abs(change):N0}";
             _lblChange.ForeColor = change >= 0 ? AppTheme.AccentSuccess : AppTheme.AccentDanger;
         }
     }
