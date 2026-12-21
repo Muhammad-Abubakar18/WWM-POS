@@ -63,7 +63,10 @@ public record CreateSaleDto(
     string? Notes,
     bool HasReceipt,
     decimal ReturnAmount = 0,
-    decimal PreviousPendingAmount = 0
+    decimal PreviousPendingAmount = 0,
+    decimal CashPaidAmount = 0,
+    decimal OnlinePaidAmount = 0,
+    string? OnlinePaymentChannel = null
 );
 
 public record UpdateSaleItemDto(
@@ -125,7 +128,8 @@ public record SaleDto(
     bool IsOutsourced = false,
     bool HasPendingOutsourceCost = false,
     decimal ReturnAmount = 0,
-    decimal PreviousPendingAmount = 0
+    decimal PreviousPendingAmount = 0,
+    IList<PaymentDto>? Payments = null
 )
 {
     public bool IsEdited => !string.IsNullOrEmpty(Notes) && Notes.Contains("[Edited");

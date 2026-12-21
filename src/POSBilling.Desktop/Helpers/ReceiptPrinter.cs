@@ -336,6 +336,7 @@ public class ReceiptPrinter
             {
                 PaymentMethod.PayLater => "Pay Later (Credit)",
                 PaymentMethod.Card => "Online / Card",
+                PaymentMethod.Split => "Split (Cash + Online)",
                 _ => _sale.PaymentMethod.ToString()
             };
             DrawLeftRight("Payment:", paymentDisplay, fontBody);
@@ -526,6 +527,16 @@ public class ReceiptPrinter
             else if (_config.ShowChangeReturn)
             {
                 DrawLeftRight("Paid Amount:", $"{_currency} {FmtAmt(_sale.PaidAmount)}", fontBody);
+                if (_sale.PaymentMethod == PaymentMethod.Split && _sale.Payments != null && _sale.Payments.Any())
+                {
+                    foreach (var sp in _sale.Payments)
+                    {
+                        string spLabel = sp.Method == PaymentMethod.Cash
+                            ? "  Cash Paid:"
+                            : $"  {ExtractSplitOnlineLabel(sp.Reference)}:";
+                        DrawLeftRight(spLabel, $"{_currency} {FmtAmt(sp.Amount)}", fontBody);
+                    }
+                }
                 DrawLeftRight("Change:", $"{_currency} {FmtAmt(_sale.ChangeAmount)}", fontBody);
                 y += Math.Max(2, gap / 2);
             }
@@ -577,6 +588,18 @@ public class ReceiptPrinter
 
         y += 10;
         return y;
+    }
+
+    private static string ExtractSplitOnlineLabel(string? reference)
+    {
+        if (!string.IsNullOrWhiteSpace(reference))
+        {
+            int start = reference.IndexOf('(');
+            int end = reference.IndexOf(')');
+            if (start >= 0 && end > start + 1)
+                return reference.Substring(start + 1, end - start - 1).Trim();
+        }
+        return "Online Paid";
     }
 
     private string FormatProductName(SaleItemDto item)

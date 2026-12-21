@@ -42,6 +42,7 @@ public class SaleRepository : Repository<Sale>, ISaleRepository
                         .ThenInclude(si => si.Product)
                        .Include(s => s.Salesman)
                        .Include(s => s.Customer)
+                       .Include(s => s.Payments)
                        .FirstOrDefaultAsync(s => s.InvoiceNumber == invoiceNumber);
 
     public async Task<decimal> GetTotalSalesAsync(DateTime from, DateTime to)

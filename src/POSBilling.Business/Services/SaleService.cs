@@ -325,7 +325,19 @@ public class SaleService : ISaleService
         }
 
         var paid = dto.PaidAmount;
-        if (dto.PaymentMethod != PaymentMethod.PayLater && paid <= 0)
+        if (dto.PaymentMethod == PaymentMethod.Split)
+        {
+            if (dto.CashPaidAmount < 0 || dto.OnlinePaidAmount < 0)
+                throw new InvalidOperationException("Cash and Online split amounts cannot be negative.");
+
+            decimal splitSum = dto.CashPaidAmount + dto.OnlinePaidAmount;
+            if (splitSum > 0)
+                paid = splitSum;
+
+            if (paid < total)
+                throw new InvalidOperationException($"Split payment total (PKR {paid:N0}) cannot be less than bill total (PKR {total:N0}).");
+        }
+        else if (dto.PaymentMethod != PaymentMethod.PayLater && paid <= 0)
         {
             paid = total;
         }
@@ -365,7 +377,39 @@ public class SaleService : ISaleService
             SaleItems = saleItems
         };
 
-        if ((dto.PaymentMethod == PaymentMethod.PayLater || saleStatus == SaleStatus.Pending) && paid > 0)
+        if (dto.PaymentMethod == PaymentMethod.Split)
+        {
+            decimal cashTendered = dto.CashPaidAmount > 0 || dto.OnlinePaidAmount > 0 ? dto.CashPaidAmount : paid;
+            decimal onlineTendered = dto.CashPaidAmount > 0 || dto.OnlinePaidAmount > 0 ? dto.OnlinePaidAmount : 0m;
+            decimal netCash = Math.Max(0m, cashTendered - change);
+            decimal netOnline = Math.Max(0m, Math.Min(onlineTendered, total - netCash));
+
+            sale.Payments = new List<Payment>();
+            if (netCash > 0)
+            {
+                sale.Payments.Add(new Payment
+                {
+                    Method = PaymentMethod.Cash,
+                    Amount = netCash,
+                    PaidAt = sale.SaleDate,
+                    Reference = $"Split Cash for Inv #{sale.InvoiceNumber}"
+                });
+            }
+            if (netOnline > 0)
+            {
+                string channel = string.IsNullOrWhiteSpace(dto.OnlinePaymentChannel)
+                    ? "Online"
+                    : dto.OnlinePaymentChannel.Trim();
+                sale.Payments.Add(new Payment
+                {
+                    Method = PaymentMethod.Card,
+                    Amount = netOnline,
+                    PaidAt = sale.SaleDate,
+                    Reference = $"Split Online ({channel}) for Inv #{sale.InvoiceNumber}"
+                });
+            }
+        }
+        else if ((dto.PaymentMethod == PaymentMethod.PayLater || saleStatus == SaleStatus.Pending) && paid > 0)
         {
             decimal effectiveInitialPaid = Math.Min(paid, total);
             if (effectiveInitialPaid > 0)
@@ -428,6 +472,7 @@ public class SaleService : ISaleService
                 .ThenInclude(si => si.Product)
             .Include(x => x.Salesman)
             .Include(x => x.Customer)
+            .Include(x => x.Payments)
             .FirstOrDefaultAsync(x => x.Id == id);
         return s is null ? null : ToDto(s);
     }
@@ -1126,7 +1171,7 @@ public class SaleService : ISaleService
                         s.Status != SaleStatus.Returned &&
                        (s.PaymentMethod == PaymentMethod.PayLater || 
                         s.Status == SaleStatus.Pending || 
-                        s.Payments.Any() || 
+                        (s.Payments.Any() && s.PaymentMethod != PaymentMethod.Split) || 
                         (s.Notes != null && (s.Notes.Contains("Settled") || s.Notes.Contains("Partial Payment")))))
             .OrderByDescending(s => s.SaleDate)
             .ToListAsync();
@@ -2086,6 +2131,14 @@ public class SaleService : ISaleService
         s.IsOutsourced,
         s.HasPendingOutsourceCost,
         s.ReturnAmount,
-        s.PreviousPendingAmount
+        s.PreviousPendingAmount,
+        s.Payments?.OrderBy(p => p.PaidAt).Select(p => new PaymentDto(
+            p.Id,
+            p.SaleId,
+            p.Method,
+            p.Amount,
+            p.PaidAt,
+            p.Reference
+        )).ToList()
     );
 }

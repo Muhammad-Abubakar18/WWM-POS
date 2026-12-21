@@ -685,7 +685,16 @@ public sealed class SaleDetailsForm : Form
         var phoneStr = string.IsNullOrWhiteSpace(_sale.CustomerPhone) ? "—" : _sale.CustomerPhone;
         _lblCustomerVal.Text = $"Customer: {custName}";
         _lblPhoneVal.Text = $"Phone: {phoneStr}";
-        _lblOrderVal.Text = $"Order Type: {_sale.OrderType}   •   Payment Mode: {_sale.PaymentMethod}";
+        string paymentLabel = _sale.PaymentMethod.ToString();
+        if (_sale.PaymentMethod == POSBilling.Common.Enums.PaymentMethod.Split && _sale.Payments != null && _sale.Payments.Any())
+        {
+            var parts = _sale.Payments.Select(p =>
+                p.Method == POSBilling.Common.Enums.PaymentMethod.Cash
+                    ? $"Cash {UIHelper.FormatCurrency(p.Amount)}"
+                    : $"Online {UIHelper.FormatCurrency(p.Amount)}");
+            paymentLabel = $"Split ({string.Join(" + ", parts)})";
+        }
+        _lblOrderVal.Text = $"Order Type: {_sale.OrderType}   •   Payment Mode: {paymentLabel}";
 
         var notesContent = string.IsNullOrWhiteSpace(_sale.Notes) ? "No additional transaction notes." : _sale.Notes;
         _txtNotes.Text = notesContent;

@@ -41,11 +41,17 @@ public partial class BillingForm : Form
     private TextBox _txtPendingAmount = null!;
     private Label _lblTotal = null!;
     private TextBox _txtPaidAmount = null!;
+    private TextBox _txtSplitCash = null!;
+    private TextBox _txtSplitOnline = null!;
+    private Panel _pnlPaidSingle = null!;
+    private TableLayoutPanel _pnlPaidSplit = null!;
     private Label _lblChange = null!;
 
     private Button _btnCash = null!;
     private Button _btnCard = null!;
+    private Button _btnSplit = null!;
     private Button _btnPayLater = null!;
+    private bool _isUpdatingSplit = false;
     private Button _btnComplete = null!;
     private Button _btnClearCart = null!;
     private Button _btnAddOutsource = null!;
@@ -531,25 +537,26 @@ public partial class BillingForm : Form
         rowAdjustments.Controls.Add(pnlTax, 2, 0);
         rowAdjustments.Controls.Add(pnlPending, 3, 0);
 
-        // Row 3: Payment Method Selection (Cash, Online/Card, Pay Later)
+        // Row 3: Payment Method Selection (Cash, Online/Card, Split, Pay Later)
         var row2 = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 3,
+            ColumnCount = 4,
             RowCount = 1,
             Margin = new Padding(0, 2, 0, 2)
         };
-        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34F));
-        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
+        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        row2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
 
         _btnCash = new Button
         {
             Text = "✓ 💵 Cash",
             Dock = DockStyle.Fill,
             Height = 36,
-            Margin = new Padding(0, 0, 3, 0),
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            Margin = new Padding(0, 0, 2, 0),
+            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
         AppTheme.StylePrimaryButton(_btnCash);
@@ -557,7 +564,7 @@ public partial class BillingForm : Form
 
         _btnCard = new Button
         {
-            Text = "💳 Online/Bank",
+            Text = "💳 Online",
             Dock = DockStyle.Fill,
             Height = 36,
             Margin = new Padding(2, 0, 2, 0),
@@ -572,13 +579,25 @@ public partial class BillingForm : Form
             SelectPayment(PaymentMethod.Card);
         };
 
+        _btnSplit = new Button
+        {
+            Text = "🔀 Split",
+            Dock = DockStyle.Fill,
+            Height = 36,
+            Margin = new Padding(2, 0, 2, 0),
+            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+            Cursor = Cursors.Hand
+        };
+        AppTheme.StyleSecondaryButton(_btnSplit);
+        _btnSplit.Click += (s, e) => SelectPayment(PaymentMethod.Split);
+
         _btnPayLater = new Button
         {
             Text = "⏳ Pay Later",
             Dock = DockStyle.Fill,
             Height = 36,
-            Margin = new Padding(3, 0, 0, 0),
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            Margin = new Padding(2, 0, 0, 0),
+            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand
         };
         AppTheme.StyleSecondaryButton(_btnPayLater);
@@ -586,7 +605,8 @@ public partial class BillingForm : Form
 
         row2.Controls.Add(_btnCash, 0, 0);
         row2.Controls.Add(_btnCard, 1, 0);
-        row2.Controls.Add(_btnPayLater, 2, 0);
+        row2.Controls.Add(_btnSplit, 2, 0);
+        row2.Controls.Add(_btnPayLater, 3, 0);
 
         // Row 4: Online Channel Dropdown (EasyPaisa, JazzCash, Bank, Card, Other)
         var rowOnline = new TableLayoutPanel
@@ -621,7 +641,8 @@ public partial class BillingForm : Form
         _cmbOnlineChannel.SelectedIndexChanged += (s, e) =>
         {
             _selectedOnlineChannel = (OnlinePaymentChannel)(_cmbOnlineChannel.SelectedIndex + 1);
-            SelectPayment(PaymentMethod.Card);
+            if (_selectedPayment != PaymentMethod.Split)
+                SelectPayment(PaymentMethod.Card);
         };
 
         rowOnline.Controls.Add(lblOnlineChan, 0, 0);
@@ -638,12 +659,45 @@ public partial class BillingForm : Form
         row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
 
-        var pnlPaid = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+        var pnlPaidHost = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+
+        _pnlPaidSingle = new Panel { Dock = DockStyle.Fill };
         var lblPaid = new Label { Text = "Paid Amount (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true };
         _txtPaidAmount = new TextBox { Location = new Point(0, 18), Width = 180, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = "0", TextAlign = HorizontalAlignment.Right, Font = AppTheme.FontBodyBold };
         _txtPaidAmount.TextChanged += (s, e) => CalculateTotals();
-        pnlPaid.Controls.Add(lblPaid);
-        pnlPaid.Controls.Add(_txtPaidAmount);
+        _pnlPaidSingle.Controls.Add(lblPaid);
+        _pnlPaidSingle.Controls.Add(_txtPaidAmount);
+
+        _pnlPaidSplit = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Visible = false,
+            Margin = new Padding(0)
+        };
+        _pnlPaidSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        _pnlPaidSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+
+        var pnlSplitCash = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 4, 0) };
+        pnlSplitCash.Controls.Add(new Label { Text = "Cash (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true });
+        _txtSplitCash = new TextBox { Location = new Point(0, 18), Width = 90, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = "0", TextAlign = HorizontalAlignment.Right, Font = AppTheme.FontBodyBold };
+        _txtSplitCash.Enter += (s, e) => _txtSplitCash.SelectAll();
+        _txtSplitCash.TextChanged += (s, e) => OnSplitCashChanged();
+        pnlSplitCash.Controls.Add(_txtSplitCash);
+
+        var pnlSplitOnline = new Panel { Dock = DockStyle.Fill, Margin = new Padding(4, 0, 0, 0) };
+        pnlSplitOnline.Controls.Add(new Label { Text = "Online (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true });
+        _txtSplitOnline = new TextBox { Location = new Point(0, 18), Width = 90, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = "0", TextAlign = HorizontalAlignment.Right, Font = AppTheme.FontBodyBold };
+        _txtSplitOnline.Enter += (s, e) => _txtSplitOnline.SelectAll();
+        _txtSplitOnline.TextChanged += (s, e) => OnSplitOnlineChanged();
+        pnlSplitOnline.Controls.Add(_txtSplitOnline);
+
+        _pnlPaidSplit.Controls.Add(pnlSplitCash, 0, 0);
+        _pnlPaidSplit.Controls.Add(pnlSplitOnline, 1, 0);
+
+        pnlPaidHost.Controls.Add(_pnlPaidSingle);
+        pnlPaidHost.Controls.Add(_pnlPaidSplit);
 
         var pnlChange = new Panel { Dock = DockStyle.Fill, Margin = new Padding(6, 0, 0, 0) };
         var lblChangeTitle = new Label { Text = "Change Due", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true };
@@ -658,7 +712,7 @@ public partial class BillingForm : Form
         pnlChange.Controls.Add(lblChangeTitle);
         pnlChange.Controls.Add(_lblChange);
 
-        row3.Controls.Add(pnlPaid, 0, 0);
+        row3.Controls.Add(pnlPaidHost, 0, 0);
         row3.Controls.Add(pnlChange, 1, 0);
 
         // Row 6: Complete Order
@@ -1644,7 +1698,17 @@ public partial class BillingForm : Form
 
         _lblTotal.Text = $"PKR {total:N0}";
 
-        decimal.TryParse(_txtPaidAmount.Text, out decimal paid);
+        decimal paid = 0m;
+        if (_selectedPayment == PaymentMethod.Split)
+        {
+            decimal.TryParse(_txtSplitCash.Text, out decimal sc);
+            decimal.TryParse(_txtSplitOnline.Text, out decimal so);
+            paid = Math.Max(0, sc) + Math.Max(0, so);
+        }
+        else
+        {
+            decimal.TryParse(_txtPaidAmount.Text, out paid);
+        }
         decimal change = paid - total;
         if (paid <= 0)
         {
@@ -1658,15 +1722,57 @@ public partial class BillingForm : Form
         }
     }
 
+    private decimal GetCurrentBillTotal()
+    {
+        decimal subTotal = _cart.Sum(c => c.Total);
+        decimal.TryParse(_txtDiscount.Text, out decimal discAmt);
+        decimal.TryParse(_txtReturnAmount.Text, out decimal returnAmt);
+        decimal.TryParse(_txtTax.Text, out decimal taxPct);
+        decimal.TryParse(_txtPendingAmount.Text, out decimal pendingAmt);
+        decimal taxAmt = subTotal * (taxPct / 100);
+        return Math.Round(subTotal - discAmt - returnAmt + taxAmt + pendingAmt, 0, MidpointRounding.AwayFromZero);
+    }
+
+    private void OnSplitCashChanged()
+    {
+        if (_isUpdatingSplit || _selectedPayment != PaymentMethod.Split) return;
+        _isUpdatingSplit = true;
+        try
+        {
+            decimal total = GetCurrentBillTotal();
+            if (decimal.TryParse(_txtSplitCash.Text.Trim(), out decimal cash) && cash >= 0)
+            {
+                decimal remainingOnline = Math.Max(0, total - cash);
+                _txtSplitOnline.Text = remainingOnline.ToString("0.##");
+            }
+        }
+        finally
+        {
+            _isUpdatingSplit = false;
+        }
+        CalculateTotals();
+    }
+
+    private void OnSplitOnlineChanged()
+    {
+        if (_isUpdatingSplit || _selectedPayment != PaymentMethod.Split) return;
+        CalculateTotals();
+    }
+
     private void SelectPayment(PaymentMethod method)
     {
         _selectedPayment = method;
         AppTheme.StyleSecondaryButton(_btnCash);
         _btnCash.Text = "💵 Cash";
         AppTheme.StyleSecondaryButton(_btnCard);
-        _btnCard.Text = "💳 Online/Card";
+        _btnCard.Text = "💳 Online";
+        AppTheme.StyleSecondaryButton(_btnSplit);
+        _btnSplit.Text = "🔀 Split";
         AppTheme.StyleSecondaryButton(_btnPayLater);
         _btnPayLater.Text = "⏳ Pay Later";
+
+        _pnlPaidSplit.Visible = method == PaymentMethod.Split;
+        _pnlPaidSingle.Visible = method != PaymentMethod.Split;
 
         if (method == PaymentMethod.Cash)
         {
@@ -1676,16 +1782,20 @@ public partial class BillingForm : Form
         else if (method == PaymentMethod.Card)
         {
             AppTheme.StylePrimaryButton(_btnCard);
-            string channelLabel = _selectedOnlineChannel switch
-            {
-                OnlinePaymentChannel.EasyPaisa => "EasyPaisa",
-                OnlinePaymentChannel.JazzCash => "JazzCash",
-                OnlinePaymentChannel.Bank => "Bank",
-                OnlinePaymentChannel.Card => "Card",
-                OnlinePaymentChannel.Other => "Other",
-                _ => "Online"
-            };
+            string channelLabel = GetOnlineChannelLabel();
             _btnCard.Text = $"✓ 💳 {channelLabel}";
+        }
+        else if (method == PaymentMethod.Split)
+        {
+            AppTheme.StylePrimaryButton(_btnSplit);
+            _btnSplit.Text = "✓ 🔀 Split";
+            decimal total = GetCurrentBillTotal();
+            _isUpdatingSplit = true;
+            _txtSplitCash.Text = "0";
+            _txtSplitOnline.Text = total.ToString("0.##");
+            _isUpdatingSplit = false;
+            _txtSplitCash.Focus();
+            _txtSplitCash.SelectAll();
         }
         else if (method == PaymentMethod.PayLater)
         {
@@ -1696,6 +1806,16 @@ public partial class BillingForm : Form
 
         CalculateTotals();
     }
+
+    private string GetOnlineChannelLabel() => _selectedOnlineChannel switch
+    {
+        OnlinePaymentChannel.EasyPaisa => "EasyPaisa",
+        OnlinePaymentChannel.JazzCash => "JazzCash",
+        OnlinePaymentChannel.Bank => "Bank",
+        OnlinePaymentChannel.Card => "Card",
+        OnlinePaymentChannel.Other => "Other",
+        _ => "Online"
+    };
 
     private async Task CompleteOrderAsync()
     {
@@ -1738,6 +1858,24 @@ public partial class BillingForm : Form
         string? customerName = null;
         string? customerPhone = null;
         decimal paid = 0;
+        decimal splitCash = 0m;
+        decimal splitOnline = 0m;
+
+        if (_selectedPayment == PaymentMethod.Split)
+        {
+            if (!decimal.TryParse(_txtSplitCash.Text.Trim(), out splitCash) || splitCash < 0 ||
+                !decimal.TryParse(_txtSplitOnline.Text.Trim(), out splitOnline) || splitOnline < 0)
+            {
+                UIHelper.ShowWarning("Please enter valid non-negative Cash and Online amounts.");
+                return;
+            }
+            paid = splitCash + splitOnline;
+            if (paid < total)
+            {
+                UIHelper.ShowWarning($"Split total (PKR {paid:N0}) is less than bill total (PKR {total:N0}).\nPlease cover the full amount or use Pay Later.");
+                return;
+            }
+        }
 
         if (_selectedPayment == PaymentMethod.PayLater)
         {
@@ -1777,10 +1915,13 @@ public partial class BillingForm : Form
                 customerPhone = custDialog.CustomerPhone;
             }
 
-            decimal.TryParse(_txtPaidAmount.Text, out paid);
-            if (paid <= 0)
+            if (_selectedPayment != PaymentMethod.Split)
             {
-                paid = total;
+                decimal.TryParse(_txtPaidAmount.Text, out paid);
+                if (paid <= 0)
+                {
+                    paid = total;
+                }
             }
         }
 
@@ -1788,9 +1929,12 @@ public partial class BillingForm : Form
         if (_cmbSalesman.SelectedValue is int sId && sId > 0)
             salesmanId = sId;
 
-        string saleNotes = _selectedPayment == PaymentMethod.Card
-            ? $"[Channel:{_selectedOnlineChannel}]"
-            : "";
+        string saleNotes = _selectedPayment switch
+        {
+            PaymentMethod.Card => $"[Channel:{_selectedOnlineChannel}]",
+            PaymentMethod.Split => $"[Split: Cash {splitCash:N0} + {GetOnlineChannelLabel()} {splitOnline:N0}]",
+            _ => ""
+        };
 
         var dto = new CreateSaleDto(
             CustomerId: null,
@@ -1821,7 +1965,10 @@ public partial class BillingForm : Form
             Notes: saleNotes,
             HasReceipt: true,
             ReturnAmount: returnAmt,
-            PreviousPendingAmount: pendingAmt
+            PreviousPendingAmount: pendingAmt,
+            CashPaidAmount: splitCash,
+            OnlinePaidAmount: splitOnline,
+            OnlinePaymentChannel: _selectedPayment == PaymentMethod.Split ? GetOnlineChannelLabel() : null
         );
 
         try
@@ -1934,6 +2081,10 @@ public partial class BillingForm : Form
         _txtReturnAmount.Text = "0";
         _txtPendingAmount.Text = "0";
         _txtPaidAmount.Text = "0";
+        _isUpdatingSplit = true;
+        _txtSplitCash.Text = "0";
+        _txtSplitOnline.Text = "0";
+        _isUpdatingSplit = false;
         _txtSearch.Clear();
         if (_cmbSalesman.Items.Count > 0) _cmbSalesman.SelectedIndex = 0;
         SelectPayment(PaymentMethod.Cash);
