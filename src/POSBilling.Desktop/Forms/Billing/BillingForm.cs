@@ -648,7 +648,7 @@ public partial class BillingForm : Form
         rowOnline.Controls.Add(lblOnlineChan, 0, 0);
         rowOnline.Controls.Add(_cmbOnlineChannel, 1, 0);
 
-        // Row 5: Paid (PKR) Input + Change Due (50% / 50%)
+        // Row 5: Paid (PKR) Input + Change Due (62% / 38% so Split Cash+Online has generous room)
         var row3 = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -656,14 +656,25 @@ public partial class BillingForm : Form
             RowCount = 1,
             Margin = new Padding(0, 2, 0, 2)
         };
-        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
+        row3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
 
-        var pnlPaidHost = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+        var pnlPaidHost = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0) };
 
         _pnlPaidSingle = new Panel { Dock = DockStyle.Fill };
         var lblPaid = new Label { Text = "Paid Amount (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true };
-        _txtPaidAmount = new TextBox { Location = new Point(0, 18), Width = 180, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = "0", TextAlign = HorizontalAlignment.Right, Font = AppTheme.FontBodyBold };
+        _txtPaidAmount = new TextBox
+        {
+            Location = new Point(0, 18),
+            Width = 220,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Text = "0",
+            TextAlign = HorizontalAlignment.Right,
+            Font = AppTheme.FontBodyBold,
+            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary
+        };
         _txtPaidAmount.TextChanged += (s, e) => CalculateTotals();
         _pnlPaidSingle.Controls.Add(lblPaid);
         _pnlPaidSingle.Controls.Add(_txtPaidAmount);
@@ -672,29 +683,50 @@ public partial class BillingForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            RowCount = 1,
+            RowCount = 2,
             Visible = false,
             Margin = new Padding(0)
         };
         _pnlPaidSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         _pnlPaidSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        _pnlPaidSplit.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
+        _pnlPaidSplit.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        var pnlSplitCash = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 4, 0) };
-        pnlSplitCash.Controls.Add(new Label { Text = "Cash (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true });
-        _txtSplitCash = new TextBox { Location = new Point(0, 18), Width = 90, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = "0", TextAlign = HorizontalAlignment.Right, Font = AppTheme.FontBodyBold };
+        var lblSplitCash = new Label { Text = "💵 Cash (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        var lblSplitOnline = new Label { Text = "💳 Online (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft, Margin = new Padding(6, 0, 0, 0) };
+
+        _txtSplitCash = new TextBox
+        {
+            Dock = DockStyle.Fill,
+            Text = "0",
+            TextAlign = HorizontalAlignment.Right,
+            Font = AppTheme.FontBodyBold,
+            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(0, 1, 6, 0)
+        };
         _txtSplitCash.Enter += (s, e) => _txtSplitCash.SelectAll();
         _txtSplitCash.TextChanged += (s, e) => OnSplitCashChanged();
-        pnlSplitCash.Controls.Add(_txtSplitCash);
 
-        var pnlSplitOnline = new Panel { Dock = DockStyle.Fill, Margin = new Padding(4, 0, 0, 0) };
-        pnlSplitOnline.Controls.Add(new Label { Text = "Online (PKR)", Font = AppTheme.FontSmall, ForeColor = AppTheme.TextSecondary, Location = new Point(0, 0), AutoSize = true });
-        _txtSplitOnline = new TextBox { Location = new Point(0, 18), Width = 90, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = "0", TextAlign = HorizontalAlignment.Right, Font = AppTheme.FontBodyBold };
+        _txtSplitOnline = new TextBox
+        {
+            Dock = DockStyle.Fill,
+            Text = "0",
+            TextAlign = HorizontalAlignment.Right,
+            Font = AppTheme.FontBodyBold,
+            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = AppTheme.BackgroundInput,
+            ForeColor = AppTheme.TextPrimary,
+            Margin = new Padding(6, 1, 0, 0)
+        };
         _txtSplitOnline.Enter += (s, e) => _txtSplitOnline.SelectAll();
         _txtSplitOnline.TextChanged += (s, e) => OnSplitOnlineChanged();
-        pnlSplitOnline.Controls.Add(_txtSplitOnline);
 
-        _pnlPaidSplit.Controls.Add(pnlSplitCash, 0, 0);
-        _pnlPaidSplit.Controls.Add(pnlSplitOnline, 1, 0);
+        _pnlPaidSplit.Controls.Add(lblSplitCash, 0, 0);
+        _pnlPaidSplit.Controls.Add(lblSplitOnline, 1, 0);
+        _pnlPaidSplit.Controls.Add(_txtSplitCash, 0, 1);
+        _pnlPaidSplit.Controls.Add(_txtSplitOnline, 1, 1);
 
         pnlPaidHost.Controls.Add(_pnlPaidSingle);
         pnlPaidHost.Controls.Add(_pnlPaidSplit);
