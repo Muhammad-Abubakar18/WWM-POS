@@ -419,7 +419,7 @@ public partial class BillingForm : Form
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F)); // Row 2: Disc, Return, Tax
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F)); // Row 3: Cash, Online/Card, Pay Later buttons
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F)); // Row 4: Online Payment Channel Dropdown
-        checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F)); // Row 5: Paid Amount & Change Due
+        checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 54F)); // Row 5: Paid Amount & Change Due
         checkoutTable.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F)); // Row 6: Complete Order Button
 
         checkoutTable.Paint += (s, e) =>
